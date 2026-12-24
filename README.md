@@ -1,121 +1,131 @@
 # Windch
 
-App de Android para crear carátulas y enviarlas a un **HONOR Choice Watch 2i** ya vinculado con el teléfono, y para usar el reloj sin HONOR Health.
+Android app to create watch faces and send them to a **HONOR Choice Watch 2i** already paired with the phone, and to use the watch without HONOR Health.
 
-<p align="center"><img src="docs/pip-boy.png" width="260" alt="Carátula Pip-Boy, con el muñeco caminando"> <img src="docs/editor.png" width="225" alt="El editor de carátulas"></p>
+<p align="center"><img src="docs/pip-boy.png" width="260" alt="Pip-Boy watch face with the walking character"> <img src="docs/editor.png" width="225" alt="The watch face editor"></p>
 
-<p align="center"><img src="docs/caratulas.png" width="520" alt="Carátulas incluidas"></p>
+<p align="center"><img src="docs/faces.png" width="520" alt="Included watch faces"></p>
 
-El instalador está en [Releases](https://github.com/Aidem12/Windch/releases/latest).
+Download it from [Releases](https://github.com/Aidem12/Windch/releases/latest).
 
-Hecha a partir de [WavesApp](https://github.com/Aidem12/WavesApp) (tema, botones y animaciones; licencia BSD, ver `LICENSE`).
-Antes se llamaba «Carátulas»; por dentro sigue siendo `io.github.aidem12.caratulas`, para que se instale encima sin perder lo guardado.
+Built from [WavesApp](https://github.com/Aidem12/WavesApp) (theme, buttons and animations; BSD license, see `LICENSE`).
+It used to be called «Carátulas»; internally it is still `io.github.aidem12.caratulas`, so updates install over it without losing what is saved.
 
-> Proyecto personal, sin relación con HONOR ni con Bethesda. Solo se ha probado con un HONOR Choice Watch 2i y un Redmi Note 11 (Android 13). Úsalo bajo tu responsabilidad.
+**The app itself is in Spanish.** This document gives the on-screen names in Spanish where they are needed.
 
-## Instalar
+> Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). Use it at your own risk.
 
-### Desde una PC, con cable (recomendado)
+## Install
 
-1. En el teléfono, activa las **Opciones de desarrollador** (toca siete veces el número de compilación; en Xiaomi, la versión de MIUI) y dentro de ellas la **Depuración por USB**. En Xiaomi activa también **Instalar vía USB**.
-2. En la PC, descarga [Platform-Tools de Android](https://developer.android.com/tools/releases/platform-tools), que trae `adb`.
-3. Conecta el teléfono, acepta el aviso de depuración y, en la carpeta donde está el APK, ejecuta:
+Requires Android 9 or later.
+
+### From a PC, over USB (recommended)
+
+1. On the phone, turn on **Developer options** (tap the build number seven times; on Xiaomi, the MIUI version) and, inside them, **USB debugging**. On Xiaomi, also turn on **Install via USB**.
+2. On the PC, download Android's [Platform-Tools](https://developer.android.com/tools/releases/platform-tools), which include `adb`.
+3. Connect the phone, accept the debugging prompt and, in the folder that contains the APK, run:
 
    ```
    adb install -r Windch.apk
    ```
 
-4. En Xiaomi aparece un aviso en el teléfono que dura unos 10 segundos: acéptalo.
+4. On Xiaomi, a prompt shows on the phone for about 10 seconds: accept it.
 
-`-r` actualiza la app sin borrar lo que tengas guardado. Si `adb` no se reconoce, usa la ruta completa a `adb`; si no aparece el teléfono, compruébalo con `adb devices`.
+`-r` updates the app and keeps your saved data. If `adb` is not recognized, use its full path; if the phone is not found, check it with `adb devices`.
 
-### Abriendo el APK en el teléfono
+### Opening the APK on the phone
 
-Play Protect puede bloquear `Windch.apk` si se abre directo en el teléfono. La app pide leer las notificaciones, para pasarlas al reloj y saber qué canción suena, y Play Protect desconfía de ese permiso en las apps que no vienen de una tienda. No hace falta desactivar Play Protect: instálala con el comando de arriba.
+Play Protect may block `Windch.apk` when it is opened directly on the phone. The app asks to read notifications, to pass them on to the watch and to know which song is playing, and Play Protect distrusts that permission in apps that don't come from a store. There is no need to turn Play Protect off: install it with the command above.
 
-Si el teléfono no la bloquea, Android pedirá permitir que el navegador o el gestor de archivos instale apps.
+If the phone doesn't block it, Android will ask you to allow the browser or file manager to install apps.
 
-### Después de instalar
+### After installing
 
-- Si Android 13 o posterior dice **«Ajuste restringido»** al dar el permiso de notificaciones, abre la información de la app, toca ⋮ y elige «Permitir ajustes restringidos».
-- El reloj habla con una sola app a la vez. Si HONOR Health tiene ocupada la conexión, ciérrala con «Forzar detención»; la app lleva a esa pantalla.
-- Para el clima, elige tu ciudad en **Reloj › Tiempo**.
+- If Android 13 or later says **"Restricted setting"** when you grant notification access, open the app's info page, tap ⋮ and choose "Allow restricted settings".
+- The watch talks to one app at a time. If HONOR Health is holding the connection, close it with "Force stop"; Windch takes you to that screen.
+- For the weather, choose your city in **Reloj › Tiempo** (Watch › Weather).
 
-## Qué hace
+## What it does
 
-- **Galería**: las carátulas guardadas en el teléfono, dibujadas como se verán en el reloj.
-- **Editor**: toca una parte para elegirla, arrástrala para moverla y pellizca para cambiar su tamaño. Fondo con foto, color, degradado o dibujo;
-  hora en números, con manecillas (8 estilos, con o sin segundero) o las dos; día en español, fecha, segundos, AM/PM, temperatura con el icono del tiempo, batería, pasos
-  (también en anillo según la meta), calorías, distancia, pulso, oxígeno y estrés. La hora tiene tamaño, ancho y largo por separado; cada dato, sus propios números. Lo que se edita se guarda solo.
-- **Pip-Boy** (`Vault.kt`, fondo `Vault`): las pestañas y el muñeco que camina no se mueven; cada dato es una parte normal del editor, que se arrastra. Su color cambia todo a la vez.
-  Para ella, cualquier dato puede llevar un texto antes y después del número («STIMPAK (76)»), un icono más grande, y la temperatura un sol de 7:00 a 18:59 y una luna el resto. En formato de 12 horas `0x1108` da 9 tanto a las 9:00 como a las 21:00: por eso el dibujo lleva los dos en líneas alternas y AM/PM (`0x1310`) tapa el que no toca (**sin confirmar con el reloj real**).
-  El muñeco da hasta dos pasos por segundo con las 8 posturas, así que da la vuelta en 4 s; con `STEPS = 4` en `Vault.kt` usa `1`, `3`, `5` y `7.png` y tarda 2 s, con saltos mayores. Los ojos van siempre abiertos: en `4`, `5` y `6.png` son los de `3.png`. RADAWAY es el porcentaje de la meta de calorías (`0x2310`), que siempre tiene valor; el estrés no. El reloj cuenta los segundos dos veces (`0x1118`, la hora, y `0x1138`, su contador propio) y cambian en momentos distintos: la mitad de las imágenes va con el contador y la otra mitad, encima, con la hora. Desde la 0.6.5 el muñeco es liso, sin líneas: donde los dos pasos de un segundo coinciden, la de encima tapa; donde no, deja ver la de atrás (`Vault.men`; un 5 % como mucho de los puntos no puede acertar en todos los pasos y copia a sus vecinos). El ritmo entre los dos pasos cambia cada vez que se enciende la pantalla (`service_reset_time`); no se puede elegir. Método confirmado en el reloj el 2026-12-23 con una carátula de prueba; ver [la investigación](docs/INVESTIGACION.md). El porcentaje de la meta de pasos (`0x2110`) como número sí funciona en el reloj.
-- **Profundidad**: la hora puede ir detrás de lo que hay en primer plano. Se distingue con el reconocedor de Google (dentro del teléfono), por luz o pintándolo.
-  No cambia el formato del reloj: a cada una de las 40 cifras se le recorta lo que queda tapado en su sitio.
-- **En el reloj**: las carátulas que tiene dentro, para poner otra o borrar una descargada. No borra las de fábrica ni la que está puesta.
-- **Salud**: pasos, distancia, calorías, pulso, oxígeno, sueño y deportes que cuenta el reloj, guardados solo en este teléfono.
-- **Reloj**: buscar el reloj (01/46 `{01:01}` suena, `{01:00}` para; el reloj avisa con 01/45 si alguien lo para), mediciones automáticas (pulso, oxígeno, sueño y estrés, que el reloj llama «presión»: 20/09 con estado 1 activado, 2 apagado), alarmas, contactos, tiempo, música, buscar el teléfono, meta y datos personales.
-- **Deporte al aire libre**: el reloj no tiene GPS; pide la posición con 18/02, dice qué entiende con 18/01 y la app se la manda cada segundo con 18/03 (`Gps.kt`). Las coordenadas van con el último byte primero, al revés que el resto. Formato leído en Gadgetbridge; **sin confirmar todavía con el reloj real**.
-- **Alertas** (en Salud, `Guard.kt`): aprende el pulso en reposo de los últimos 14 días (mínimo 3 días y 200 minutos sin pasos) y avisa si se sale varios minutos seguidos, o si hay dos medidas de oxígeno por debajo de 90 %. Además pone los límites en el propio reloj (07/1d pulso alto, 07/22 bajo, 07/25 oxígeno). No es un aparato médico.
-- **Música**: 25/02 lleva el estado con los números de Android (3 suena, 2 pausa). La canción necesita el permiso de notificaciones.
-- **Avisos**: manda al reloj las notificaciones de las apps elegidas y las llamadas de WhatsApp y similares. Las del teléfono suenan por el perfil manos libres de Android.
-- **Envío**: por Bluetooth. Cada envío ocupa el sitio de la anterior carátula hecha aquí
-  (`801043357`) y no toca las demás.
+- **Gallery**: the watch faces saved on the phone, drawn as they will look on the watch.
+- **Editor**: tap a part to select it, drag it to move it and pinch to resize it. The background can be a photo, a color, a gradient or a drawing;
+  the time in digits, with hands (8 styles, with or without a second hand) or both; weekday in Spanish, date, seconds, AM/PM, temperature with the weather icon, battery, steps
+  (also as a ring towards the goal), calories, distance, heart rate, oxygen and stress. Size, width and height of the time are separate; each value has its own digits. Edits are saved automatically.
+- **Pip-Boy** (`Vault.kt`, background `Vault`): the tabs and the walking character stay in place; each value is a normal part of the editor and can be dragged. Its color changes everything at once.
+  For this face, any value can have text before and after the number ("STIMPAK (76)") and a larger icon, and the temperature shows a sun from 7:00 to 18:59 and a moon the rest of the time. In 12-hour format, `0x1108` gives 9 both at 9:00 and at 21:00: that is why the picture holds both in alternate lines and AM/PM (`0x1310`) covers the wrong one (**not confirmed on the real watch**).
+  The character takes up to two steps per second through 8 poses, so a full cycle lasts 4 s; with `STEPS = 4` in `Vault.kt` it uses `1`, `3`, `5` and `7.png` and lasts 2 s, with bigger jumps. The eyes are always open: `4`, `5` and `6.png` use the ones from `3.png`. RADAWAY is the percentage of the calorie goal (`0x2310`), which always has a value; stress does not. The watch counts seconds twice (`0x1118`, the clock, and `0x1138`, its own counter) and they change at different moments: half of the pictures follow the counter and the other half, on top, follow the clock. Since 0.6.5 the character is solid, without lines: where the two steps of a second match, the top picture hides what is behind; where they don't, it lets it show (`Vault.men`; at most 5 % of the points can't be right in every step and copy their neighbors). The rhythm between the two steps changes each time the screen turns on (`service_reset_time`) and can't be chosen. Method confirmed on the watch on 2026-12-23 with a test face; see [the research notes](docs/RESEARCH.md). The percentage of the step goal (`0x2110`) does work as a number on the watch.
+- **Depth**: the time can go behind what is in the foreground. The foreground is found with Google's recognizer (on the phone), by brightness, or by painting it.
+  The watch file format doesn't change: each of the 40 digits has the hidden area cut out for its position.
+- **On the watch**: the faces stored on it, to switch to another one or delete a downloaded one. It doesn't delete the factory ones or the one in use.
+- **Health**: steps, distance, calories, heart rate, oxygen, sleep and workouts counted by the watch, stored only on this phone.
+- **Watch**: find the watch (01/46 `{01:01}` rings, `{01:00}` stops; the watch reports with 01/45 if someone stops it), automatic measurements (heart rate, oxygen, sleep and stress, which the watch calls "pressure": 20/09 with state 1 on, 2 off), alarms, contacts, weather, music, find the phone, goal and personal data.
+- **Outdoor workouts**: the watch has no GPS; it asks for the position with 18/02, says what it understands with 18/01, and the app sends it every second with 18/03 (`Gps.kt`). Coordinates go with the last byte first, unlike everything else. Format read in Gadgetbridge; **not yet confirmed on the real watch**.
+- **Alerts** (in Health, `Guard.kt`): learns the resting heart rate of the last 14 days (at least 3 days and 200 minutes without steps) and warns if it stays out of range for several minutes, or if two oxygen readings are below 90 %. It also sets the limits on the watch itself (07/1d high heart rate, 07/22 low, 07/25 oxygen). It is not a medical device.
+- **Music**: 25/02 carries the state with Android's numbers (3 playing, 2 paused). The song needs notification access.
+- **Notifications**: sends the watch the notifications of the chosen apps and calls from WhatsApp and similar apps. Phone calls ring through Android's hands-free profile.
+- **Sending**: over Bluetooth. Each face sent takes the place of the previous one made here
+  (`801043357`) and leaves the others alone.
 
-El reloj guarda 5 carátulas descargadas; con esas ya no admite otra nueva (responde `000222e9`, lo mismo que cuando la que se cambia está en uso).
+The watch holds 5 downloaded faces; with those it won't take a new one (it answers `000222e9`, the same as when the face being replaced is in use).
 
-El reloj habla con una sola app a la vez: con «Mantener la conexión» activado, HONOR Health no sincroniza, y lo que recoge una app no lo recibe la otra.
+The watch talks to one app at a time: with "Mantener la conexión" (keep the connection) on, HONOR Health doesn't sync, and what one app collects the other doesn't get.
 
-HONOR Health suele tener ocupada la conexión con el reloj. Para enviar hay que cerrarla con «Forzar detención»; la app lleva a esa pantalla.
+HONOR Health usually holds the connection to the watch. To send a face it has to be closed with "Force stop"; the app takes you to that screen.
 
-Internet se usa para el tiempo de la ciudad elegida (Open-Meteo); el reconocedor de fotos de Google puede mandar sus estadísticas. Los datos de salud y del reloj no salen del teléfono.
+The internet is used for the weather of the chosen city (Open-Meteo); Google's photo recognizer may send its own statistics. Health and watch data don't leave the phone.
 
-Sin resolver: el formato en que el reloj entrega su historial de estrés (se escribe en el registro).
+Unsolved: the format in which the watch delivers its stress history (it is written to the log).
 
-## Compilar
+## Build
 
-`bash construir.sh` copia el proyecto a una carpeta de ruta corta (`CARATULAS_BUILD`, o `%LOCALAPPDATA%\Temp\caratulas-build`) y compila allí.
-Las pruebas: `bash construir.sh :app:testCompletaDebugUnitTest`.
+`bash build.sh` copies the project to a folder with a short path (`CARATULAS_BUILD`, or `%LOCALAPPDATA%\Temp\caratulas-build`) and builds it there.
+Tests: `bash build.sh :app:testCompletaDebugUnitTest`.
 
-Hacen falta Windows con Git Bash, JDK 17 y el SDK de Android. Los APK van firmados con la clave de pruebas de cada PC: uno compilado en otra no se instala encima del de Releases.
+It needs Windows with Git Bash, JDK 17 and the Android SDK. APKs are signed with each PC's debug key: one built elsewhere won't install over the one from Releases.
 
-El tipo `ensayo` (`:app:assembleCompletaEnsayo`) es tan rápido como `release` y añade las herramientas de `src/debug` para probar con el reloj real por ADB.
+The `ensayo` (trial) build type (`:app:assembleCompletaEnsayo`) is as fast as `release` and adds the tools in `src/debug` for testing with the real watch over ADB.
 
-## Archivos
+## Files
 
-| Archivo | Qué hace |
+| File | What it does |
 |---|---|
-| `Ezip.kt` | Comprime las imágenes en el formato del reloj y las vuelve a leer para comprobarlas |
-| `FaceFile.kt` | Arma el `.bin` con cualquier lista de elementos (tope propio: 330 KB más las manecillas); si pesa demasiado, baja la calidad del fondo. De `assets/plantilla.bin` solo usa el principio de la cabecera y las esquinas |
-| `Pieces.kt` | Las manecillas y los iconos del tiempo (todos de un solo color, el de la carátula) |
-| `Vault.kt` | El fondo Pip-Boy: lo que no cambia, los pasos del muñeco (`assets/fotos/pip`), el sol y la luna |
-| `Gif.kt` | Lee un GIF; todavía no lo usa ninguna pantalla |
-| `Gps.kt` | La posición del teléfono para los ejercicios |
-| `Painter.kt` | Dibuja cada pieza; la vista previa usa estas mismas piezas |
-| `WatchLink.kt` / `Watch.kt` | La conversación con el reloj / la conexión Bluetooth y sus errores |
-| `Patterns.kt` | Los fondos dibujados y lo que va delante de la hora |
-| `Depth.kt`, `Subject.kt` | La hora detrás de la imagen: controles y reconocimiento |
-| `Setup.kt`, `Remote.kt`, `Weather.kt`, `Workout.kt` | Ajustes del reloj, música y teléfono perdido, tiempo, deportes |
-| `Numerals.kt` | Los números dibujados por la app |
-| `Live.kt`, `Health.kt`, `Notices.kt` | La conexión permanente, los datos de salud y los avisos |
-| `Editor.kt`, `Gallery.kt`, `FaceScreen.kt`, `ShelfScreen.kt`, `HealthScreen.kt`, `WatchScreen.kt`, `NoticeScreen.kt` | Las pantallas |
+| `Ezip.kt` | Compresses pictures into the watch's format and reads them back to check them |
+| `FaceFile.kt` | Builds the `.bin` from any list of elements (self-imposed limit: 330 KB plus the hands); if it is too big, lowers the background quality. It only uses the start of the header and the corners from `assets/plantilla.bin` |
+| `Pieces.kt` | The hands and the weather icons (all in a single color, that of the face) |
+| `Vault.kt` | The Pip-Boy background: what never changes, the character's steps (`assets/fotos/pip`), the sun and the moon |
+| `Gif.kt` | Reads a GIF; no screen uses it yet |
+| `Gps.kt` | The phone's position for workouts |
+| `Painter.kt` | Draws each piece; the preview uses the same pieces |
+| `WatchLink.kt` / `Watch.kt` | The conversation with the watch / the Bluetooth connection and its errors |
+| `Patterns.kt` | The drawn backgrounds and what goes in front of the time |
+| `Depth.kt`, `Subject.kt` | The time behind the picture: controls and recognition |
+| `Setup.kt`, `Remote.kt`, `Weather.kt`, `Workout.kt` | Watch settings, music and lost phone, weather, workouts |
+| `Numerals.kt` | The digits drawn by the app |
+| `Live.kt`, `Health.kt`, `Notices.kt` | The permanent connection, health data and notifications |
+| `Editor.kt`, `Gallery.kt`, `FaceScreen.kt`, `ShelfScreen.kt`, `HealthScreen.kt`, `WatchScreen.kt`, `NoticeScreen.kt` | The screens |
 
-## Formato de la carátula
+## Watch face format
 
-Cabecera hasta `0xb0`; diez parejas (cuántos, dónde) por tipo: 0 elementos, 2 imágenes sueltas, 3 conjuntos de imágenes, 4 animaciones, 7 reglas (vistos en otros relojes con el mismo tipo de archivo, `5AA53412`: 5 programas Lua, 8 partes que se pueden elegir, 9 zonas que se tocan). Cada entrada: `id, 0, dónde, tamaño`.
-Una regla dice qué dato se muestra (`Source` en `FaceFile.kt`), con qué imágenes y cómo. Las manecillas son de 40 × 390, sin comprimir (RGB565 y opacidad), y giran sobre (20, 195). El giro se puede multiplicar (28800 décimas de grado por minuto = 8 vueltas, probado el 2026-12-23 sin reinicio), pero el segundero avanza a saltos: uno por segundo, de 48° en ese caso. Lo que depende de los segundos no cambia más rápido que eso. El dato `0x1120` (¿milisegundos?) se queda en 0 en este reloj: no sirve para animar (el sistema pide la hora sin milisegundos; detalles en [la investigación](docs/INVESTIGACION.md)).
-Una animación son 12 bytes: conjunto de imágenes (4), cuántas (2), milisegundos por imagen (2), veces (2) y dos ceros. Leído en [openmemeband](https://github.com/TouchTechClub/openmemeband) y [band10-toolkit](https://github.com/utsabfdahal/band10-toolkit), de una Xiaomi Band 10; **en este reloj no sirve de momento**: con veces = 0 y con 0xFFFF (una bolita sola, sin nada más, 2026-12-23) acepta la carátula y no se reinicia, pero la imagen se queda quieta. Butterfly, que sí se mueve, es la de fábrica `60030005`: está programada dentro del sistema, no es un archivo de carátula. **No usarla**: las tres veces que se envió otra carátula mientras estaba puesta una con esta tabla, el reloj cortó la conexión a mitad del envío (al menos una vez se reinició y volvió a una de fábrica); reemplazando carátulas sin ella no ha pasado. También se reinició al poner una de fábrica desde la app: falla cuando una así deja la pantalla, pero tras el reinicio queda puesta la nueva. Por eso la prueba de seis muñecos (veces 0xFFFF y 20, datos `0x1119` y `0x1120`) no llegó a verse: esos datos siguen sin probar. Antes de reemplazar una así, poner otra en el reloj.
-Un texto detrás de un número se centra en vertical con las cifras: las dos imágenes han de medir lo mismo de alto.
-`herramientas/verifica2.py archivo.bin vista.png` lo lee y lo dibuja con código aparte.
+Header up to `0xb0`; ten pairs (how many, where) by type: 0 elements, 2 single pictures, 3 picture sets, 4 animations, 7 rules (seen on other watches with the same kind of file, `5AA53412`: 5 Lua programs, 8 selectable parts, 9 touch areas). Each entry: `id, 0, where, size`.
 
-## Documentación y herramientas
+A rule says which value is shown (`Source` in `FaceFile.kt`), with which pictures and how. Hands are 40 × 390, uncompressed (RGB565 and opacity), and turn around (20, 195). The turn can be multiplied (28800 tenths of a degree per minute = 8 turns, tested on 2026-12-23 without a restart), but the second hand moves in jumps: one per second, 48° in that case. Nothing that depends on the seconds changes faster than that. The value `0x1120` (milliseconds?) stays at 0 on this watch, so it is no use for animating (the system asks for the time without milliseconds; details in [the research notes](docs/RESEARCH.md)).
 
-- [`docs/INVESTIGACION.md`](docs/INVESTIGACION.md): lo averiguado sobre el sistema del reloj y las animaciones.
-- [`herramientas/`](herramientas/README.md): los scripts de Python usados para entender el protocolo, el archivo de carátula y el sistema.
+An animation is 12 bytes: picture set (4), how many (2), milliseconds per picture (2), repetitions (2) and two zeros. Read in [openmemeband](https://github.com/TouchTechClub/openmemeband) and [band10-toolkit](https://github.com/utsabfdahal/band10-toolkit), for a Xiaomi Band 10; **it doesn't work on this watch for now**: with repetitions = 0 and with 0xFFFF (a single small ball and nothing else, 2026-12-23) it accepts the face and doesn't restart, but the picture stays still. Butterfly, which does move, is the factory face `60030005`: it is programmed into the system, not a face file.
 
-## Créditos
+**Don't use it**: the three times another face was sent while one with this table was showing, the watch dropped the connection halfway (at least once it restarted and went back to a factory face); this hasn't happened when replacing faces without it. It also restarted when a factory face was selected from the app: it fails when such a face leaves the screen, but after the restart the new one is in place. That is why the six-character test (repetitions 0xFFFF and 20, values `0x1119` and `0x1120`) was never seen: those values remain untested. Before replacing such a face, switch to another one on the watch.
 
-- El protocolo Honor/Huawei Link y la constante de la autenticación se conocen gracias a [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge) (AGPL).
-- El formato de carátula `5AA53412`, con ayuda de [openmemeband](https://github.com/TouchTechClub/openmemeband) y [band10-toolkit](https://github.com/utsabfdahal/band10-toolkit).
-- Tiempo: [Open-Meteo](https://open-meteo.com/).
-- Vault Boy y Pip-Boy pertenecen a Bethesda; las imágenes de esa carátula no están cubiertas por la licencia de este proyecto.
+Text after a number is centered vertically with the digits: both pictures must have the same height.
+
+`tools/verifica2.py file.bin preview.png` reads and draws it with separate code.
+
+## Documentation and tools
+
+- [`docs/RESEARCH.md`](docs/RESEARCH.md): what was found out about the watch's system and animations.
+- [`tools/`](tools/README.md): the Python scripts used to understand the protocol, the face file and the system.
+
+## Credits
+
+- The Honor/Huawei Link protocol and the authentication constant are known thanks to [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge) (AGPL).
+- The `5AA53412` face format, with help from [openmemeband](https://github.com/TouchTechClub/openmemeband) and [band10-toolkit](https://github.com/utsabfdahal/band10-toolkit).
+- Weather: [Open-Meteo](https://open-meteo.com/).
+- Vault Boy and Pip-Boy belong to Bethesda; the pictures of that face are not covered by this project's license.
