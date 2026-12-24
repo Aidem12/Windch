@@ -1,0 +1,9 @@
+<!-- The logo, in the measures of the picture it was drawn from (1932 × 1932); its rounded square falls on the 72 dp the phone shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="2328" android:viewportHeight="2328">
+    <group android:translateX="198" android:translateY="198">
+        <path android:strokeColor="#FFFF2D55" android:strokeWidth="49" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M745,410C745,540 712,654 656,726A392,392 0 0 0 656,1206C712,1278 745,1392 745,1522" />
+        <path android:strokeColor="#FFFF2D55" android:strokeWidth="49" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M1187,410C1187,540 1220,654 1276,726A392,392 0 0 1 1276,1206C1220,1278 1187,1392 1187,1522" />
+        <path android:strokeColor="#FFFF2D55" android:strokeWidth="49" android:strokeLineCap="round" android:pathData="M818,602A392,392 0 0 1 1114,602M818,1330A392,392 0 0 0 1114,1330M966,685A281.5,281.5 0 1 1 838,715" />
+        <path android:strokeColor="#FFFF2D55" android:strokeWidth="49" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M966,790V966L1077,1077" />
+    </group>
+</vector>

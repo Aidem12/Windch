@@ -1,0 +1,3 @@
+import sys,re
+b=open(sys.argv[1],'rb').read()
+for m in re.finditer(rb'[\x20-\x7e]{5,}',b): print(hex(m.start()),m.group().decode())
