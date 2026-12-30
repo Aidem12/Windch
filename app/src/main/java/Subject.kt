@@ -28,7 +28,7 @@ object Subject {
             if (n < p.size / 200) null else Bitmap.createBitmap(p, small.width, small.height, Bitmap.Config.ARGB_8888)
         } catch (e: Exception) {
             Log.w(Watch.TAG, "recortar", e)
-            throw IllegalStateException(if ((e as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE) "Google está descargando lo necesario para reconocer fotos. Prueba otra vez en un minuto." else "No se pudo reconocer la foto. Usa «Por luz» o «A mano».")
+            throw IllegalStateException(if ((e as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE) tr("Google está descargando lo necesario para reconocer fotos. Prueba otra vez en un minuto.", "Google is downloading what's needed to recognize photos. Try again in a minute.") else tr("No se pudo reconocer la foto. Usa «Por luz» o «A mano».", "Could not recognize the photo. Use \"By brightness\" or \"By hand\"."))
         } finally { finder.close() }
     }
 }

@@ -34,12 +34,16 @@ data class Face(
 fun Face.without(photo: String) = if (background.photo != photo) this else copy(background = background.copy(fill = if (background.fill == Fill.Photo) Fill.Color else background.fill, photo = "", front = "", depth = false))
 
 /** The parts of a face that can be touched in the editor. */
-enum class Part(val label: String, val article: String = "", val many: Boolean = false) {
-    Background("Fondo", "El fondo"), Time("Hora", "La hora"), Day("Día", "El día"),
-    Battery("Batería", "La batería"), Steps("Pasos", "Los pasos", true), Kcal("Calorías", "Las calorías", true),
-    Weather("Temperatura", "La temperatura"), Date("Fecha", "La fecha"), Seconds("Segundos", "Los segundos", true), Half("AM/PM", "El AM/PM"),
-    Pulse("Pulso", "El pulso"), Oxygen("Oxígeno", "El oxígeno"), Stress("Estrés", "El estrés"), Distance("Distancia", "La distancia"),
-    Goal("Meta de pasos", "La meta de pasos"), Burn("Meta de calorías", "La meta de calorías"),
+enum class Part(private val name1: Two, private val name2: Two = Two(""), val many: Boolean = false) {
+    Background(Two("Fondo", "Background"), Two("El fondo", "The background")), Time(Two("Hora", "Time"), Two("La hora", "The time")), Day(Two("Día", "Day"), Two("El día", "The day")),
+    Battery(Two("Batería", "Battery"), Two("La batería", "The battery")), Steps(Two("Pasos", "Steps"), Two("Los pasos", "Steps"), true), Kcal(Two("Calorías", "Calories"), Two("Las calorías", "Calories"), true),
+    Weather(Two("Temperatura", "Temperature"), Two("La temperatura", "The temperature")), Date(Two("Fecha", "Date"), Two("La fecha", "The date")), Seconds(Two("Segundos", "Seconds"), Two("Los segundos", "Seconds"), true), Half(Two("AM/PM"), Two("El AM/PM", "AM/PM")),
+    Pulse(Two("Pulso", "Heart rate"), Two("El pulso", "Heart rate")), Oxygen(Two("Oxígeno", "Oxygen"), Two("El oxígeno", "Oxygen")), Stress(Two("Estrés", "Stress"), Two("El estrés", "Stress")), Distance(Two("Distancia", "Distance"), Two("La distancia", "Distance")),
+    Goal(Two("Meta de pasos", "Step goal"), Two("La meta de pasos", "The step goal")), Burn(Two("Meta de calorías", "Calorie goal"), Two("La meta de calorías", "The calorie goal")),;
+
+    val label get() = name1.now
+    /** With its article, to begin a sentence. */
+    val article get() = name2.now
 }
 
 /** The ones that are an icon and a number, or something as simple. */
@@ -87,13 +91,13 @@ private fun usual(p: Part) = when (p) {
 
 enum class Fill { Photo, Color, Gradient, Split, Pattern, Vault }
 
-enum class Filter(val label: String) { None("Original"), Gray("Blanco y negro"), Tint("De un color") }
+enum class Filter(private val words: Two) { None(Two("Original")), Gray(Two("Blanco y negro", "Black & white")), Tint(Two("De un color", "Tinted")); val label get() = words.now }
 
 /** How the digits of the time are filled. Mixed: the hours filled and the minutes only their outline. */
-enum class Ink(val label: String) { Full("Rellenos"), Outline("Contorno"), Mixed("Mixtos"), Fade("Degradado"), Lines("Rayados") }
+enum class Ink(private val words: Two) { Full(Two("Rellenos", "Filled")), Outline(Two("Contorno", "Outline")), Mixed(Two("Mixtos", "Mixed")), Fade(Two("Degradado", "Gradient")), Lines(Two("Rayados", "Lined")); val label get() = words.now }
 
 /** What goes around the face. */
-enum class Dial(val label: String) { Ticks("Rayas"), Minutes("Minutos"), Dots("Puntos"), Numbers("Números"), Quarters("Cuartos"), Circle("Círculo"), Big("Grandes"), Roman("Romanos"), Round("Redondos") }
+enum class Dial(private val words: Two) { Ticks(Two("Rayas", "Ticks")), Minutes(Two("Minutos", "Minutes")), Dots(Two("Puntos", "Dots")), Numbers(Two("Números", "Numbers")), Quarters(Two("Cuartos", "Quarters")), Circle(Two("Círculo", "Circle")), Big(Two("Grandes", "Large")), Roman(Two("Romanos", "Roman")), Round(Two("Redondos", "Round")); val label get() = words.now }
 
 data class Background(
     val fill: Fill = Fill.Color,
@@ -125,46 +129,47 @@ data class Background(
  * Natural and line: the width and the thickness (for its height) a digit of the time looks best with. The ones with a family are letters of the phone;
  * the ones without it are drawn by the app and have only numbers. `own`: only the phones of one brand have it.
  */
-enum class Font(val label: String, val family: String, val weight: Int, val natural: Float, val line: Float = 0f, val own: Boolean = false) {
-    Round("Redonda", "", 0, .43f, .104f),
-    Soft("Suave", "", 0, .8f, .17f),
-    Square("Cuadrada", "", 0, .78f, .17f),
-    Bubble("Globo", "", 0, .72f, .19f),
-    Block("Bloque", "", 0, .84f, .255f),
-    Sport("Deportiva", "", 0, .76f, .2f),
-    Tube("Tubo", "", 0, .8f, .15f),
-    Capsule("Cápsulas", "", 0, .68f, .15f),
-    Stencil("Plantilla", "", 0, .82f, .21f),
-    Elegant("Elegante", "", 0, .78f, .2f),
-    Western("Retro", "", 0, .84f, .2f),
-    Shadow("Sombra", "", 0, .86f, .19f),
-    Speed("Veloz", "", 0, .98f, .18f),
-    Lines("Líneas", "", 0, .84f, .22f),
-    Cut("Cortada", "", 0, .8f, .19f),
-    Slanted("Inclinada", "", 0, .9f, .16f),
-    Digital("Digital", "", 0, .6f, .13f),
-    Dots("Puntos", "", 0, .72f),
-    Pixel("Píxel", "", 0, .72f),
-    Tiles("Mosaico", "", 0, .72f),
-    Gems("Rombos", "", 0, .76f),
-    Medium("Media", "sans-serif", 600, .72f),
-    Thin("Fina", "sans-serif", 200, .72f),
-    Black("Gruesa", "sans-serif", 900, .73f),
-    Condensed("Estrecha", "sans-serif-condensed", 700, .62f),
-    Serif("Clásica", "serif", 700, .74f),
-    Mono("Máquina", "monospace", 700, .72f),
-    Typewriter("Teletipo", "serif-monospace", 400, .66f),
-    Casual("A mano", "casual", 400, .74f),
-    Script("Cursiva", "cursive", 700, .74f),
-    MiRound("Curva", "miclock-misansround-medium", 400, .74f, own = true),
-    MiWide("Expandida", "miclock-gulfs-display-extra-expanded-italic", 400, 1.1f, own = true),
-    MiFine("Boutique", "miclock-chamberi-display-semibold", 400, .74f, own = true),
-    MiSlope("Boutique cursiva", "miclock-chamberi-display-semibold-italic", 400, .8f, own = true),
-    MiQing("Moderna", "miclock-qinghe-75w", 400, .74f, own = true),
-    MiBrush("Cartel", "miclock-beihaibei-sc-regular", 400, .74f, own = true),
-    MiInter("Neutra", "miclock-inter-scaled-medium", 400, .74f, own = true);
+enum class Font(private val words: Two, val family: String, val weight: Int, val natural: Float, val line: Float = 0f, val own: Boolean = false) {
+    Round(Two("Redonda", "Round"), "", 0, .43f, .104f),
+    Soft(Two("Suave", "Soft"), "", 0, .8f, .17f),
+    Square(Two("Cuadrada", "Square"), "", 0, .78f, .17f),
+    Bubble(Two("Globo", "Bubble"), "", 0, .72f, .19f),
+    Block(Two("Bloque", "Block"), "", 0, .84f, .255f),
+    Sport(Two("Deportiva", "Sport"), "", 0, .76f, .2f),
+    Tube(Two("Tubo", "Tube"), "", 0, .8f, .15f),
+    Capsule(Two("Cápsulas", "Capsule"), "", 0, .68f, .15f),
+    Stencil(Two("Plantilla", "Stencil"), "", 0, .82f, .21f),
+    Elegant(Two("Elegante", "Elegant"), "", 0, .78f, .2f),
+    Western(Two("Retro"), "", 0, .84f, .2f),
+    Shadow(Two("Sombra", "Shadow"), "", 0, .86f, .19f),
+    Speed(Two("Veloz", "Speed"), "", 0, .98f, .18f),
+    Lines(Two("Líneas", "Lines"), "", 0, .84f, .22f),
+    Cut(Two("Cortada", "Cut"), "", 0, .8f, .19f),
+    Slanted(Two("Inclinada", "Slanted"), "", 0, .9f, .16f),
+    Digital(Two("Digital"), "", 0, .6f, .13f),
+    Dots(Two("Puntos", "Dots"), "", 0, .72f),
+    Pixel(Two("Píxel", "Pixel"), "", 0, .72f),
+    Tiles(Two("Mosaico", "Tiles"), "", 0, .72f),
+    Gems(Two("Rombos", "Gems"), "", 0, .76f),
+    Medium(Two("Media", "Medium"), "sans-serif", 600, .72f),
+    Thin(Two("Fina", "Thin"), "sans-serif", 200, .72f),
+    Black(Two("Gruesa", "Bold"), "sans-serif", 900, .73f),
+    Condensed(Two("Estrecha", "Condensed"), "sans-serif-condensed", 700, .62f),
+    Serif(Two("Clásica", "Serif"), "serif", 700, .74f),
+    Mono(Two("Máquina", "Mono"), "monospace", 700, .72f),
+    Typewriter(Two("Teletipo", "Typewriter"), "serif-monospace", 400, .66f),
+    Casual(Two("A mano", "Casual"), "casual", 400, .74f),
+    Script(Two("Cursiva", "Script"), "cursive", 700, .74f),
+    MiRound(Two("Curva", "Curve"), "miclock-misansround-medium", 400, .74f, own = true),
+    MiWide(Two("Expandida", "Expanded"), "miclock-gulfs-display-extra-expanded-italic", 400, 1.1f, own = true),
+    MiFine(Two("Boutique"), "miclock-chamberi-display-semibold", 400, .74f, own = true),
+    MiSlope(Two("Boutique cursiva", "Boutique Italic"), "miclock-chamberi-display-semibold-italic", 400, .8f, own = true),
+    MiQing(Two("Moderna", "Modern"), "miclock-qinghe-75w", 400, .74f, own = true),
+    MiBrush(Two("Cartel", "Poster"), "miclock-beihaibei-sc-regular", 400, .74f, own = true),
+    MiInter(Two("Neutra", "Neutral"), "miclock-inter-scaled-medium", 400, .74f, own = true);
 
     /** Drawn by the app. */
+    val label get() = words.now
     val drawn get() = family.isEmpty()
 
     /** Its two dots are squares. */
@@ -239,7 +244,7 @@ data class Time(
         height = (height * sqrt(width / f.natural)).roundToInt().coerceIn(40, 210)).fitted(22)
 }
 
-enum class HandStyle(val label: String) { Pill("Cápsula"), Baton("Barra"), Sword("Espada"), Leaf("Hoja"), Needle("Aguja"), Arrow("Flecha"), Hollow("Hueca"), Breguet("Breguet") }
+enum class HandStyle(private val words: Two) { Pill(Two("Cápsula", "Pill")), Baton(Two("Barra", "Baton")), Sword(Two("Espada", "Sword")), Leaf(Two("Hoja", "Leaf")), Needle(Two("Aguja", "Needle")), Arrow(Two("Flecha", "Arrow")), Hollow(Two("Hueca", "Hollow")), Breguet(Two("Breguet")); val label get() = words.now }
 
 /** The hands of a clock, always around the center of the screen: that is how the watch turns them. */
 data class Hands(
@@ -256,7 +261,7 @@ data class Day(
     val disc: Boolean = false, val discColor: Int = GRAY,
 )
 
-enum class Look(val label: String) { Icon("Icono"), Cell("Pila"), Ring("Anillo"), None("Nada"), Night("Sol y luna"), Corner("Línea de esquina") }
+enum class Look(private val words: Two) { Icon(Two("Icono", "Icon")), Cell(Two("Pila", "Bar")), Ring(Two("Anillo", "Ring")), None(Two("Nada", "None")), Night(Two("Sol y luna", "Sun & moon")), Corner(Two("Línea de esquina", "Corner line")); val label get() = words.now }
 
 /** The ones with a level from 0 to 100, which a line can follow. */
 val leveled = listOf(Part.Battery, Part.Steps, Part.Goal, Part.Kcal, Part.Burn)
@@ -320,7 +325,7 @@ private fun stat(j: JSONObject?, d: Stat, font: Font) = if (j == null) d else St
     j.float("iconSize", d.iconSize), j.optString("lead", d.lead), j.optString("tail", d.tail), j.optBoolean("bare", d.bare))
 
 fun faceFrom(j: JSONObject): Face {
-    val d = Face(j.getString("id"), j.optString("name", "Sin nombre"))
+    val d = Face(j.getString("id"), j.optString("name", tr("Sin nombre", "Untitled")))
     val letters = j.pick("font", d.font)
     val b = j.optJSONObject("background") ?: JSONObject()
     val t = j.optJSONObject("time") ?: JSONObject()
@@ -363,83 +368,83 @@ private const val STONE = 0xFFB9B6AD.toInt()
 
 /** The six designs already chosen; Amanecer azul is the one the watch wears. The photo points are the center of the planet or the moon. */
 fun starters(): List<Face> = listOf(
-    Face("b", "Amanecer azul",
+    Face("b", tr("Amanecer azul", "Blue sunrise"),
         Background(Fill.Photo, "asset:3.jpg", 0.5000f, 0.0879f, 1.267f, bottom = .75f, top = .5f),
         Time(y = 151), Day(y = 57), Stat(95, 370, iconColor = SKY), Stat(195, 388, iconColor = SKY), Stat(295, 370, iconColor = SKY)),
-    Face("a", "Negra clásica", Background(marks = true),
+    Face("a", tr("Negra clásica", "Classic black"), Background(marks = true),
         Time(y = 225, height = 146, width = .384f, weight = .089f), Day(x = 290, y = 102, size = 24, full = false, spaced = false, color = WHITE, disc = true),
         Stat(100, 102, look = Look.Ring, percent = false, iconColor = WHITE), Stat(100, 346, size = 20, iconColor = WHITE, disc = true),
         Stat(290, 346, size = 20, color = 0xFF111111.toInt(), iconColor = 0xFF111111.toInt(), disc = true, discColor = WHITE)),
-    Face("c", "Órbita", Background(Fill.Photo, "asset:3.jpg", 0.4109f, 0.3014f, 1.182f, -128f, bottom = .9f),
+    Face("c", tr("Órbita", "Orbit"), Background(Fill.Photo, "asset:3.jpg", 0.4109f, 0.3014f, 1.182f, -128f, bottom = .9f),
         Time(222, 128, 92, .52f, .163f, 8), Day(x = 268, y = 60, size = 24, color = WHITE),
         Stat(294, 372, look = Look.Ring, percent = false, iconColor = SKY), Stat(100, 366, size = 34, iconColor = SKY), Stat(195, 376, show = false)),
-    Face("d", "Luna creciente", Background(Fill.Photo, "asset:7.jpg", 0.3895f, 0.4164f, 1.659f, behind = 0xFF01010E.toInt()),
+    Face("d", tr("Luna creciente", "Crescent moon"), Background(Fill.Photo, "asset:7.jpg", 0.3895f, 0.4164f, 1.659f, behind = 0xFF01010E.toInt()),
         Time(111, 220, 126, .492f, .111f, 12, stacked = true, color2 = SAND, dots = false), Day(x = 110, y = 58, size = 24, full = false, spaced = false, color = SAND),
         Stat(95, 376, show = false), Stat(88, 392, beside = true, iconColor = SAND), Stat(295, 376, show = false)),
-    Face("e", "Luna y batería", Background(Fill.Photo, "asset:6.jpg", 0.5015f, 0.6304f, 2.000f),
+    Face("e", tr("Luna y batería", "Moon & battery"), Background(Fill.Photo, "asset:6.jpg", 0.5015f, 0.6304f, 2.000f),
         Time(y = 263, height = 134, width = .448f, weight = .097f, gap = 10), Day(y = 368, size = 25, full = false, color = STONE),
         Stat(195, 106, look = Look.Ring, show = false, iconColor = WHITE), Stat(95, 370, iconColor = STONE), Stat(295, 370, iconColor = STONE)),
-    Face("f", "Lluvia", Background(Fill.Photo, "asset:4.jpg", 0.5000f, 0.4999f, 1.179f, dim = .45f),
+    Face("f", tr("Lluvia", "Rain"), Background(Fill.Photo, "asset:4.jpg", 0.5000f, 0.4999f, 1.179f, dim = .45f),
         Time(195, 221, 150, .627f, .127f, 14, stacked = true, dots = false), Day(x = 52, y = 225, size = 23, full = false, spaced = false, color = WHITE),
         Stat(343, 225, look = Look.None, size = 23), Stat(195, 412, look = Look.None), Stat(295, 376, show = false)),
-    Face("g", "Partida", Background(Fill.Split, split = .47f),
+    Face("g", tr("Partida", "Split"), Background(Fill.Split, split = .47f),
         Time(195, 225, 170, .86f, .19f, 14, stacked = true, font = Font.Soft, dots = false), Day(show = false),
         Stat(95, 370, show = false), Stat(195, 388, show = false), Stat(295, 370, show = false)),
     Face("h", "Digital", Background(),
         Time(195, 215, 116, .6f, .13f, 10, font = Font.Digital, color = LIME, color2 = LIME), Day(y = 100, size = 26, color = LIME),
         Stat(88, 345, look = Look.Cell, iconColor = LIME, font = Font.Digital), Stat(195, 345, iconColor = LIME, font = Font.Digital), Stat(302, 345, iconColor = LIME, font = Font.Digital)),
-    Face("i", "Líneas", Background(Fill.Gradient, color = 0xFF2B0A3D.toInt(), color2 = BLACK),
+    Face("i", tr("Líneas", "Lines"), Background(Fill.Gradient, color = 0xFF2B0A3D.toInt(), color2 = BLACK),
         Time(195, 205, 136, .84f, .22f, 12, stacked = true, font = Font.Lines, color = 0xFFFF9F0A.toInt(), color2 = 0xFFFF7EB6.toInt(), dots = false), Day(show = false),
         Stat(120, 400, beside = true, iconColor = 0xFFFF9F0A.toInt()), Stat(235, 400, beside = true, iconColor = 0xFFFF7EB6.toInt()), Stat(295, 370, show = false)),
     // ---- the ones drawn by the app ----
-    Face("j", "Cordillera", Background(Fill.Pattern, pattern = Pattern.Hills, color = 0xFF1B2A6B.toInt(), color2 = 0xFF4B2E83.toInt(), color3 = 0xFFFF8E6E.toInt(), depth = true),
+    Face("j", tr("Cordillera", "Mountain range"), Background(Fill.Pattern, pattern = Pattern.Hills, color = 0xFF1B2A6B.toInt(), color2 = 0xFF4B2E83.toInt(), color3 = 0xFFFF8E6E.toInt(), depth = true),
         Time(195, 188, 200, .47f, .15f, 8, font = Font.Bubble, dots = false).wider(82), Day(y = 48, size = 22, color = 0xFFFFD9C7.toInt()), Stat(195, 412, show = false), Stat(120, 416, beside = true, iconColor = 0xFFFF8E6E.toInt()), Stat(262, 416, beside = true, iconColor = 0xFFFF8E6E.toInt())),
     Face("k", "Retro 84", Background(Fill.Pattern, pattern = Pattern.Grid, color = 0xFF14062E.toInt(), color2 = 0xFFFF2E97.toInt(), color3 = 0xFFFFD23F.toInt(), depth = true),
         Time(195, 216, 150, .5f, .13f, 8, font = Font.Slanted, color = WHITE, color2 = 0xFF6FF3FF.toInt(), ink = Ink.Fade).wider(76), Day(y = 60, size = 24, color = 0xFF6FF3FF.toInt()),
         Stat(95, 388, iconColor = 0xFF6FF3FF.toInt()), Stat(195, 404, iconColor = 0xFF6FF3FF.toInt()), Stat(295, 388, iconColor = 0xFF6FF3FF.toInt())),
     Face("l", "Aurora", Background(Fill.Pattern, pattern = Pattern.Aurora, color = 0xFF050B1E.toInt(), color2 = 0xFF17C3A2.toInt(), color3 = 0xFF7A3FF2.toInt()),
         Time(195, 224, 158, .5f, .1f, 10, stacked = true, dots = false, opacity = .92f).wider(104), Day(y = 34, size = 21, color = 0xFFC9F7EC.toInt()), Stat(50, 225, look = Look.None, size = 22), Stat(195, 424, look = Look.None, size = 22), Stat(295, 376, show = false)),
-    Face("m", "Hora grande", Background(),
+    Face("m", tr("Hora grande", "Big time"), Background(),
         Time(195, 206, 262, .47f, .13f, 10, font = Font.Bubble, color = 0xFFFF9F0A.toInt(), color2 = WHITE, dots = false, small = .42f, level = 0).wider(112), Day(x = 316, y = 222, size = 22, full = false, color = 0xFFFF9F0A.toInt()),
         Stat(317, 292, look = Look.Cell, iconColor = 0xFFFF9F0A.toInt()), Stat(130, 398, beside = true, iconColor = 0xFFFF9F0A.toInt()), Stat(262, 398, beside = true, iconColor = 0xFFFF9F0A.toInt())),
     Face("n", "Diagonal", Background(Fill.Pattern, pattern = Pattern.Stripes, color = 0xFF101114.toInt(), color2 = 0xFF1C1F26.toInt(), color3 = 0xFF23272F.toInt()),
         Time(195, 214, 160, .84f, .2f, 10, stacked = true, font = Font.Soft, color = WHITE, color2 = LIME, dots = false, shift = 92).wider(96), Day(x = 306, y = 104, size = 24, full = false, color = LIME), Stat(82, 330, iconColor = LIME), Stat(195, 420, beside = true, iconColor = LIME), Stat(295, 376, show = false)),
-    Face("o", "Olas", Background(Fill.Pattern, pattern = Pattern.Waves, color = 0xFFFFE3C2.toInt(), color2 = 0xFF2FA4C7.toInt(), color3 = 0xFF0B3C6F.toInt(), depth = true),
+    Face("o", tr("Olas", "Waves"), Background(Fill.Pattern, pattern = Pattern.Waves, color = 0xFFFFE3C2.toInt(), color2 = 0xFF2FA4C7.toInt(), color3 = 0xFF0B3C6F.toInt(), depth = true),
         Time(195, 196, 196, .5f, .16f, 8, font = Font.Bubble, color = 0xFF0B3C6F.toInt(), color2 = 0xFF0B3C6F.toInt(), dots = false).wider(82), Day(y = 58, size = 23, color = 0xFF0B3C6F.toInt()), Stat(195, 398, show = false), Stat(125, 410, beside = true), Stat(262, 410, beside = true)),
     Face("p", "Bauhaus", Background(Fill.Pattern, pattern = Pattern.Arcs, color = 0xFFF1E7D3.toInt(), color2 = 0xFFD8402F.toInt(), color3 = 0xFF1F4E8C.toInt(), dim = .12f),
         Time(195, 225, 188, .84f, .255f, 12, stacked = true, font = Font.Block, color = 0xFF15130F.toInt(), color2 = 0xFF15130F.toInt(), dots = false).wider(140), Day(show = false), Stat(95, 370, show = false), Stat(195, 388, show = false), Stat(295, 370, show = false)),
-    Face("q", "Relieve", Background(Fill.Pattern, pattern = Pattern.Topo, color = 0xFF0F1A14.toInt(), color2 = 0xFF254B37.toInt(), color3 = 0xFF3E7A58.toInt()),
+    Face("q", tr("Relieve", "Relief"), Background(Fill.Pattern, pattern = Pattern.Topo, color = 0xFF0F1A14.toInt(), color2 = 0xFF254B37.toInt(), color3 = 0xFF3E7A58.toInt()),
         Time(195, 205, 128, .78f, .17f, 9, font = Font.Square, color = 0xFFF2EAD0.toInt(), color2 = 0xFFF2EAD0.toInt()).wider(74), Day(y = 98, size = 24, color = 0xFFE8A84C.toInt()), Stat(95, 338, iconColor = 0xFFE8A84C.toInt()), Stat(195, 338, iconColor = 0xFFE8A84C.toInt()), Stat(295, 338, iconColor = 0xFFE8A84C.toInt())),
-    Face("r", "Constelación", Background(Fill.Pattern, pattern = Pattern.Stars, color = 0xFF05060F.toInt(), color2 = WHITE, color3 = 0xFF33307A.toInt(), marks = true, dial = Dial.Dots, dialColor = 0xFFB7B4FF.toInt()),
+    Face("r", tr("Constelación", "Constellation"), Background(Fill.Pattern, pattern = Pattern.Stars, color = 0xFF05060F.toInt(), color2 = WHITE, color3 = 0xFF33307A.toInt(), marks = true, dial = Dial.Dots, dialColor = 0xFFB7B4FF.toInt()),
         Time(195, 222, 118, .43f, .075f, 9, color2 = 0xFFB7B4FF.toInt()), Day(y = 128, size = 21, color = 0xFFB7B4FF.toInt()), Stat(195, 340, look = Look.Ring, percent = false, iconColor = 0xFFB7B4FF.toInt()), Stat(102, 330, iconColor = 0xFFB7B4FF.toInt()), Stat(288, 330, iconColor = 0xFFB7B4FF.toInt())),
-    Face("s", "Tablero", Background(marks = true, dial = Dial.Numbers, dialColor = 0xFFB9B6AD.toInt()),
+    Face("s", tr("Tablero", "Dashboard"), Background(marks = true, dial = Dial.Numbers, dialColor = 0xFFB9B6AD.toInt()),
         Time(195, 203, 104, .6f, .13f, 7, font = Font.Digital, color = 0xFFFF453A.toInt(), color2 = 0xFFFF453A.toInt()), Day(y = 120, size = 22, color = WHITE), Stat(186, 336, look = Look.Cell, iconColor = LIME, beside = true), Stat(120, 294, beside = true, size = 20, iconColor = 0xFFFF9F0A.toInt()), Stat(254, 294, beside = true, size = 20, iconColor = 0xFFFF453A.toInt())),
-    Face("t", "Ciudad de noche", Background(Fill.Pattern, pattern = Pattern.City, color = 0xFF0B1038.toInt(), color2 = 0xFF6A3FA0.toInt(), color3 = 0xFFFFD27A.toInt(), depth = true),
+    Face("t", tr("Ciudad de noche", "Night city"), Background(Fill.Pattern, pattern = Pattern.City, color = 0xFF0B1038.toInt(), color2 = 0xFF6A3FA0.toInt(), color3 = 0xFFFFD27A.toInt(), depth = true),
         Time(195, 176, 184, .5f, .12f, 9, color2 = 0xFFFFD27A.toInt(), dots = false).wider(80), Day(y = 52, size = 22, color = 0xFFFFD27A.toInt()), Stat(195, 398, show = false), Stat(195, 388, show = false), Stat(295, 370, show = false)),
-    Face("u", "Mosaico", Background(Fill.Pattern, pattern = Pattern.Blocks, color = 0xFF0D0D10.toInt(), color2 = 0xFFFF6B4A.toInt(), color3 = 0xFF3D5AFE.toInt()),
+    Face("u", tr("Mosaico", "Mosaic"), Background(Fill.Pattern, pattern = Pattern.Blocks, color = 0xFF0D0D10.toInt(), color2 = 0xFFFF6B4A.toInt(), color3 = 0xFF3D5AFE.toInt()),
         Time(126, 70, 92, .72f, .19f, 6, font = Font.Bubble, dots = false).wider(48), Day(x = 316, y = 118, size = 34, full = false, spaced = false, color = WHITE), Stat(88, 385, size = 30, iconColor = WHITE), Stat(253, 274, size = 34, iconColor = WHITE, beside = true), Stat(282, 385, size = 30, iconColor = WHITE)),
-    Face("v", "Tras el planeta", Background(Fill.Photo, "asset:3.jpg", 0.5000f, 0.0879f, 1.267f, bottom = .55f, depth = true, front = "light:0.36"),
+    Face("v", tr("Tras el planeta", "Behind the planet"), Background(Fill.Photo, "asset:3.jpg", 0.5000f, 0.0879f, 1.267f, bottom = .55f, depth = true, front = "light:0.36"),
         Time(195, 186, 204, .5f, .12f, 9, dots = false).wider(80), Day(y = 52, size = 21), Stat(95, 370, iconColor = SKY), Stat(195, 388, iconColor = SKY), Stat(295, 370, iconColor = SKY)),
     // ---- with hands, the weather and the rest of what the watch knows ----
-    Face("w", "Clásico", Background(marks = true, dial = Dial.Circle), time = Time(show = false), day = Day(show = false), battery = Stat(195, 312, look = Look.Ring, percent = false, iconColor = 0xFF30D158.toInt(), size = 20),
+    Face("w", tr("Clásico", "Classic"), Background(marks = true, dial = Dial.Circle), time = Time(show = false), day = Day(show = false), battery = Stat(195, 312, look = Look.Ring, percent = false, iconColor = 0xFF30D158.toInt(), size = 20),
         steps = Stat(195, 388, false), kcal = Stat(295, 376, false), hands = Hands(true), more = mapOf(Part.Date to Stat(292, 225, size = 22, look = Look.None, color = 0xFFFF9F0A.toInt()), Part.Weather to Stat(195, 128, size = 22, iconColor = WHITE))),
-    Face("x", "Doce grandes", Background(marks = true, dial = Dial.Big), time = Time(show = false), day = Day(y = 140, size = 20, color = 0xFFB9B6AD.toInt()), battery = Stat(95, 376, false), steps = Stat(195, 318, beside = false, size = 20, iconColor = 0xFF30D158.toInt()), kcal = Stat(295, 376, false),
+    Face("x", tr("Doce grandes", "Twelve big"), Background(marks = true, dial = Dial.Big), time = Time(show = false), day = Day(y = 140, size = 20, color = 0xFFB9B6AD.toInt()), battery = Stat(95, 376, false), steps = Stat(195, 318, beside = false, size = 20, iconColor = 0xFF30D158.toInt()), kcal = Stat(295, 376, false),
         hands = Hands(true, HandStyle.Hollow, secondColor = 0xFFFA2D48.toInt())),
-    Face("y", "Romano", Background(Fill.Gradient, color = 0xFF0E2A22.toInt(), color2 = 0xFF04110D.toInt(), marks = true, dial = Dial.Roman, dialColor = 0xFFE8C987.toInt()), time = Time(show = false), day = Day(show = false), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
+    Face("y", tr("Romano", "Roman"), Background(Fill.Gradient, color = 0xFF0E2A22.toInt(), color2 = 0xFF04110D.toInt(), marks = true, dial = Dial.Roman, dialColor = 0xFFE8C987.toInt()), time = Time(show = false), day = Day(show = false), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
         hands = Hands(true, HandStyle.Breguet, color = 0xFFE8C987.toInt(), color2 = 0xFF0E2A22.toInt(), secondColor = 0xFFF6EBD2.toInt()), more = mapOf(Part.Date to Stat(195, 300, look = Look.None, size = 22, color = 0xFFE8C987.toInt(), font = Font.Serif))),
-    Face("z", "Aviador", Background(color = 0xFF101418.toInt(), marks = true, dial = Dial.Round, dialColor = 0xFFF2EAD0.toInt()), time = Time(show = false), day = Day(y = 150, size = 18, color = 0xFFF2EAD0.toInt()), battery = Stat(135, 268, size = 18, iconColor = 0xFFFF9F0A.toInt()), steps = Stat(195, 312, look = Look.None, size = 20), kcal = Stat(255, 268, size = 18, iconColor = 0xFFFF9F0A.toInt()),
+    Face("z", tr("Aviador", "Aviator"), Background(color = 0xFF101418.toInt(), marks = true, dial = Dial.Round, dialColor = 0xFFF2EAD0.toInt()), time = Time(show = false), day = Day(y = 150, size = 18, color = 0xFFF2EAD0.toInt()), battery = Stat(135, 268, size = 18, iconColor = 0xFFFF9F0A.toInt()), steps = Stat(195, 312, look = Look.None, size = 20), kcal = Stat(255, 268, size = 18, iconColor = 0xFFFF9F0A.toInt()),
         hands = Hands(true, HandStyle.Sword, color = 0xFFF2EAD0.toInt(), color2 = 0xFFC9BE98.toInt(), secondColor = 0xFFFF9F0A.toInt(), width = 1.25f)),
-    Face("aa", "Híbrida", Background(marks = true, dial = Dial.Minutes, dialColor = 0xFF6FF3FF.toInt()), time = Time(195, 132, 62, .8f, .17f, 6, font = Font.Soft, color2 = 0xFF6FF3FF.toInt()), day = Day(show = false), battery = Stat(100, 225, size = 20, iconColor = 0xFF6FF3FF.toInt()), steps = Stat(195, 330, look = Look.Ring, size = 21, iconColor = 0xFF6FF3FF.toInt()), kcal = Stat(290, 225, size = 20, iconColor = 0xFF6FF3FF.toInt()),
+    Face("aa", tr("Híbrida", "Hybrid"), Background(marks = true, dial = Dial.Minutes, dialColor = 0xFF6FF3FF.toInt()), time = Time(195, 132, 62, .8f, .17f, 6, font = Font.Soft, color2 = 0xFF6FF3FF.toInt()), day = Day(show = false), battery = Stat(100, 225, size = 20, iconColor = 0xFF6FF3FF.toInt()), steps = Stat(195, 330, look = Look.Ring, size = 21, iconColor = 0xFF6FF3FF.toInt()), kcal = Stat(290, 225, size = 20, iconColor = 0xFF6FF3FF.toInt()),
         hands = Hands(true, HandStyle.Baton, color2 = 0xFF6FF3FF.toInt(), secondColor = 0xFFFF2E97.toInt())),
-    Face("ab", "El tiempo", Background(Fill.Gradient, color = 0xFF2F7FD6.toInt(), color2 = 0xFF0B2F66.toInt()), time = Time(195, 118, 112, .43f, .1f, 8, dots = true), day = Day(true, 150, 206, 22, full = false, spaced = false, color = WHITE), battery = Stat(80, 392, beside = true, size = 20, iconColor = WHITE), steps = Stat(255, 392, beside = true, size = 20, iconColor = WHITE), kcal = Stat(295, 376, false),
+    Face("ab", tr("El tiempo", "Weather"), Background(Fill.Gradient, color = 0xFF2F7FD6.toInt(), color2 = 0xFF0B2F66.toInt()), time = Time(195, 118, 112, .43f, .1f, 8, dots = true), day = Day(true, 150, 206, 22, full = false, spaced = false, color = WHITE), battery = Stat(80, 392, beside = true, size = 20, iconColor = WHITE), steps = Stat(255, 392, beside = true, size = 20, iconColor = WHITE), kcal = Stat(295, 376, false),
         more = mapOf(Part.Weather to Stat(195, 292, size = 44, iconColor = WHITE), Part.Date to Stat(232, 206, size = 22, look = Look.None))),
-    Face("ac", "Salud completa", Background(), time = Time(195, 92, 96, .8f, .17f, 7, font = Font.Soft), day = Day(true, 110, 168, 20, full = false, color = 0xFF8FDCFF.toInt()), battery = Stat(290, 168, look = Look.Cell, beside = true, size = 20, iconColor = SKY), steps = Stat(195, 246, look = Look.Ring, size = 23, iconColor = SKY), kcal = Stat(70, 246, iconColor = SKY),
+    Face("ac", tr("Salud completa", "Full health"), Background(), time = Time(195, 92, 96, .8f, .17f, 7, font = Font.Soft), day = Day(true, 110, 168, 20, full = false, color = 0xFF8FDCFF.toInt()), battery = Stat(290, 168, look = Look.Cell, beside = true, size = 20, iconColor = SKY), steps = Stat(195, 246, look = Look.Ring, size = 23, iconColor = SKY), kcal = Stat(70, 246, iconColor = SKY),
         more = mapOf(Part.Date to Stat(193, 168, size = 20, look = Look.None), Part.Distance to Stat(320, 246, size = 22, iconColor = SKY), Part.Pulse to Stat(82, 356, size = 26, iconColor = SKY), Part.Oxygen to Stat(195, 370, size = 26, iconColor = SKY), Part.Stress to Stat(308, 356, size = 26, iconColor = SKY))),
-    Face("ad", "Deportiva", Background(Fill.Pattern, pattern = Pattern.Stripes, color = 0xFF0C0D10.toInt(), color2 = 0xFF15181D.toInt(), color3 = 0xFF1B1F26.toInt()), time = Time(152, 118, 128, .84f, .255f, 7, font = Font.Block, color2 = LIME, dots = false).wider(58), day = Day(show = false), battery = Stat(334, 84, look = Look.Ring, percent = false, size = 18, iconColor = LIME), steps = Stat(112, 300, look = Look.Ring, size = 30, iconColor = LIME, font = Font.Slanted), kcal = Stat(290, 330, beside = true, size = 26, iconColor = LIME, font = Font.Slanted),
+    Face("ad", tr("Deportiva", "Sport"), Background(Fill.Pattern, pattern = Pattern.Stripes, color = 0xFF0C0D10.toInt(), color2 = 0xFF15181D.toInt(), color3 = 0xFF1B1F26.toInt()), time = Time(152, 118, 128, .84f, .255f, 7, font = Font.Block, color2 = LIME, dots = false).wider(58), day = Day(show = false), battery = Stat(334, 84, look = Look.Ring, percent = false, size = 18, iconColor = LIME), steps = Stat(112, 300, look = Look.Ring, size = 30, iconColor = LIME, font = Font.Slanted), kcal = Stat(290, 330, beside = true, size = 26, iconColor = LIME, font = Font.Slanted),
         more = mapOf(Part.Seconds to Stat(334, 158, size = 34, look = Look.None, color = LIME, font = Font.Block), Part.Pulse to Stat(290, 270, beside = true, size = 26, iconColor = LIME, font = Font.Slanted), Part.Date to Stat(195, 412, size = 22, look = Look.None))),
-    Face("ae", "Noche estrellada", Background(Fill.Pattern, pattern = Pattern.Stars, color = 0xFF05060F.toInt(), color2 = WHITE, color3 = 0xFF33307A.toInt(), marks = true, dial = Dial.Dots, dialColor = 0xFFB7B4FF.toInt()), time = Time(show = false), day = Day(y = 140, size = 20, color = 0xFFB7B4FF.toInt()), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
+    Face("ae", tr("Noche estrellada", "Starry night"), Background(Fill.Pattern, pattern = Pattern.Stars, color = 0xFF05060F.toInt(), color2 = WHITE, color3 = 0xFF33307A.toInt(), marks = true, dial = Dial.Dots, dialColor = 0xFFB7B4FF.toInt()), time = Time(show = false), day = Day(y = 140, size = 20, color = 0xFFB7B4FF.toInt()), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
         hands = Hands(true, HandStyle.Leaf, color = 0xFFE9E8FF.toInt(), color2 = 0xFF33307A.toInt(), secondColor = 0xFFFFD27A.toInt()), more = mapOf(Part.Weather to Stat(195, 322, size = 22, iconColor = 0xFFE9E8FF.toInt()))),
-    Face("af", "Mínima", Background(Fill.Gradient, color = 0xFFF3EFE6.toInt(), color2 = 0xFFD9D2C3.toInt()), time = Time(show = false), day = Day(show = false), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
+    Face("af", tr("Mínima", "Minimal"), Background(Fill.Gradient, color = 0xFFF3EFE6.toInt(), color2 = 0xFFD9D2C3.toInt()), time = Time(show = false), day = Day(show = false), battery = Stat(95, 376, false), steps = Stat(195, 388, false), kcal = Stat(295, 376, false),
         hands = Hands(true, HandStyle.Needle, color = 0xFF1A1A1A.toInt(), color2 = 0xFFF3EFE6.toInt(), secondColor = 0xFFD8402F.toInt(), length = 1.08f, width = 1.3f), more = mapOf(Part.Date to Stat(195, 330, size = 22, look = Look.None, color = 0xFF1A1A1A.toInt()))),
     vault(),
 )

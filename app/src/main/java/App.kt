@@ -23,7 +23,7 @@ import java.util.UUID
 import kotlin.math.max
 
 class CaratulasApp : Application() {
-    override fun onCreate() { super.onCreate(); Health.open(this); NoticeRules.open(this); Setup.open(this); Guard.open(this); Sky.open(this); Music.open(this); Live.open(this); Studio.open(this) }
+    override fun onCreate() { super.onCreate(); Language.open(this); Health.open(this); NoticeRules.open(this); Setup.open(this); Guard.open(this); Sky.open(this); Music.open(this); Live.open(this); Studio.open(this) }
 }
 
 /** The faces on the phone and how they are drawn. */
@@ -65,6 +65,14 @@ object Studio {
     }
 
     private fun redraw(f: Face) = scope.launch { pictures[f.id] = withContext(drawing) { painter.draw(f).paint().asImageBitmap() } }
+
+    /** After a change of language: the names of the app's own faces, and the days and months drawn on all of them. */
+    fun translated(before: List<Face>) {
+        val now = faces.toList().renamed(before)
+        for ((i, f) in now.withIndex()) if (faces[i] != f) faces[i] = f
+        save()
+        scope.launch { withContext(drawing) { painter.forget() }; for (f in now) redraw(f) }
+    }
 
     /** Adds the face or puts it in place of the one with its id. */
     fun put(f: Face) {

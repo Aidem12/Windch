@@ -57,11 +57,11 @@ data class Usual(val pulse: Int, val low: Int, val high: Int, val learned: Boole
 
 data class Odd(val what: What, val value: Int) {
     enum class What { High, Low, Air }
-    val title get() = when (what) { What.High -> "Pulso alto en reposo"; What.Low -> "Pulso bajo en reposo"; What.Air -> "Oxígeno bajo" }
+    val title get() = when (what) { What.High -> tr("Pulso alto en reposo", "High resting heart rate"); What.Low -> tr("Pulso bajo en reposo", "Low resting heart rate"); What.Air -> tr("Oxígeno bajo", "Low oxygen") }
     fun says(u: Usual) = when (what) {
-        What.Air -> "Dos medidas seguidas por debajo de ${Usual.AIR} %; la última, $value %."
-        else -> "Llevas varios minutos en $value ppm sin moverte" + if (u.learned) "; lo tuyo son unas ${u.pulse}." else "."
-    } + " Repite la medida con el reloj bien ajustado. Si te sientes mal, pide ayuda."
+        What.Air -> tr("Dos medidas seguidas por debajo de ${Usual.AIR} %; la última, $value %.", "Two consecutive readings below ${Usual.AIR}%; the latest, $value%.")
+        else -> tr("Llevas varios minutos en $value ppm sin moverte", "You've been at $value bpm for several minutes without moving") + if (u.learned) tr("; lo tuyo son unas ${u.pulse}.", "; your usual is around ${u.pulse}.") else "."
+    } + tr(" Repite la medida con el reloj bien ajustado. Si te sientes mal, pide ayuda.", " Retake the measurement with the watch properly adjusted. If you feel unwell, seek help.")
 }
 
 /** Looks after the numbers of the watch: learns what is usual in the person and says when something is not. It is no medical device. */
@@ -104,7 +104,7 @@ object Guard {
         Live.tell(Notice(app.packageName, odd.title, odd.says(usual), Kind.Message))
         if (!mayTell(app)) return
         val m = app.getSystemService(NotificationManager::class.java)
-        m.createNotificationChannel(NotificationChannel("alertas", "Alertas de salud", NotificationManager.IMPORTANCE_HIGH))
+        m.createNotificationChannel(NotificationChannel("alertas", tr("Alertas de salud", "Health alerts"), NotificationManager.IMPORTANCE_HIGH))
         m.notify(10 + odd.what.ordinal, Notification.Builder(app, "alertas").setSmallIcon(R.drawable.ic_reloj).setContentTitle(odd.title).setContentText(odd.says(usual)).setStyle(Notification.BigTextStyle().bigText(odd.says(usual)))
             .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(true).setContentIntent(PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
     }

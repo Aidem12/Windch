@@ -11,7 +11,7 @@ Download it from [Releases](https://github.com/Aidem12/Windch/releases/latest).
 Built from [WavesApp](https://github.com/Aidem12/WavesApp) (theme, buttons and animations; BSD license, see `LICENSE`).
 It used to be called «Carátulas»; internally it is still `io.github.aidem12.caratulas`, so updates install over it without losing what is saved.
 
-**The app itself is in Spanish.** This document gives the on-screen names in Spanish where they are needed.
+**The app is in Spanish and in English.** It starts in Spanish; the "English" button at the top of the gallery changes it, and "Español" changes it back. This document gives the on-screen names in Spanish where they are needed.
 
 > Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). On the X5i only making and sending faces has been tested, with a Samsung phone (Android 16). Use it at your own risk.
 
@@ -49,7 +49,7 @@ If the phone doesn't block it, Android will ask you to allow the browser or file
 
 - **Gallery**: the watch faces saved on the phone, drawn as they will look on the watch.
 - **Editor**: tap a part to select it, drag it to move it and pinch to resize it. The background can be a photo, a color, a gradient or a drawing;
-  the time in digits, with hands (8 styles, with or without a second hand) or both; weekday in Spanish, date, seconds, AM/PM, temperature with the weather icon, battery, steps
+  the time in digits, with hands (8 styles, with or without a second hand) or both; weekday in the language of the app, date, seconds, AM/PM, temperature with the weather icon, battery, steps
   (also as a ring towards the goal), calories, distance, heart rate, oxygen and stress. Size, width and height of the time are separate; each value has its own digits. Edits are saved automatically.
   Battery, steps, calories and their goals can also be a line that bends around a corner of the screen and fills up, with the number or an icon inside.
 - **Pip-Boy** (`Vault.kt`, background `Vault`): the tabs and the walking character stay in place; each value is a normal part of the editor and can be dragged. Its color changes everything at once.
@@ -103,6 +103,7 @@ The `ensayo` (trial) build type (`:app:assembleCompletaEnsayo`) is as fast as `r
 | `Patterns.kt` | The drawn backgrounds and what goes in front of the time |
 | `Depth.kt`, `Subject.kt` | The time behind the picture: controls and recognition |
 | `Setup.kt`, `Remote.kt`, `Weather.kt`, `Workout.kt` | Watch settings, music and lost phone, weather, workouts |
+| `Language.kt` | Spanish or English. Every text on screen is written in both, side by side: `tr("Borrar", "Delete")` |
 | `Numerals.kt` | The digits drawn by the app |
 | `Live.kt`, `Health.kt`, `Notices.kt` | The permanent connection, health data and notifications |
 | `Editor.kt`, `Gallery.kt`, `FaceScreen.kt`, `ShelfScreen.kt`, `HealthScreen.kt`, `WatchScreen.kt`, `NoticeScreen.kt` | The screens |

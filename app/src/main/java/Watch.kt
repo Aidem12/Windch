@@ -85,7 +85,7 @@ object Watch {
                 Sending.Failed(e.message!!, e.need)
             } catch (e: Throwable) {
                 Log.w(TAG, "envío", e)
-                Sending.Failed("Se cortó el envío: ${e.message ?: e.javaClass.simpleName}")
+                Sending.Failed(tr("Se cortó el envío: ${e.message ?: e.javaClass.simpleName}", "Transfer interrupted: ${e.message ?: e.javaClass.simpleName}"))
             }
         }
     }
@@ -94,9 +94,9 @@ object Watch {
 
     /** The paired watch, or what is missing to reach it. */
     private fun ready(app: Context): BluetoothDevice {
-        if (!permitted(app)) throw Stop("Hace falta tu permiso para hablar con el reloj por Bluetooth.", Need.Permission)
-        if (adapter(app)?.isEnabled != true) throw Stop("El Bluetooth del teléfono está apagado.", Need.Bluetooth)
-        return find(app) ?: throw Stop("No encuentro un HONOR Choice Watch 2i vinculado con este teléfono.", Need.Pair)
+        if (!permitted(app)) throw Stop(tr("Hace falta tu permiso para hablar con el reloj por Bluetooth.", "Bluetooth permission is needed to talk to the watch."), Need.Permission)
+        if (adapter(app)?.isEnabled != true) throw Stop(tr("El Bluetooth del teléfono está apagado.", "Bluetooth is turned off."), Need.Bluetooth)
+        return find(app) ?: throw Stop(tr("No encuentro un HONOR Choice Watch 2i vinculado con este teléfono.", "No paired HONOR watch found on this phone."), Need.Pair)
     }
 
     internal fun connect(app: Context): BluetoothSocket { val d = ready(app); return try { open(d) } catch (_: IOException) { throw taken(app) } }
@@ -104,7 +104,7 @@ object Watch {
     private suspend fun deliver(app: Context, face: Face): Sending {
         val device = ready(app)
         sending = Sending.Making
-        val file = try { Studio.file(face, Format.of(device.name.orEmpty())) } catch (e: IllegalStateException) { throw Stop(e.message ?: "No se pudo preparar la carátula.", Need.Edit) }
+        val file = try { Studio.file(face, Format.of(device.name.orEmpty())) } catch (e: IllegalStateException) { throw Stop(e.message ?: tr("No se pudo preparar la carátula.", "Could not prepare the face."), Need.Edit) }
         Log.i(TAG, "«${face.name}»: ${file.size} bytes")
         return Live.alone { put(app, device, file) }.also {
             app.getSharedPreferences("reloj", Context.MODE_PRIVATE).edit().putString("cara", face.id).putString("nombre", face.name).apply()
@@ -129,7 +129,7 @@ object Watch {
                 Log.i(TAG, "la carátula estaba en uso; otro intento")
             }
         }
-        throw Stop("El reloj sigue usando la carátula anterior. Pon otra en el reloj y vuelve a enviar.", Need.Retry)
+        throw Stop(tr("El reloj sigue usando la carátula anterior. Pon otra en el reloj y vuelve a enviar.", "The watch is still using the previous face. Switch to another one on the watch and try again."), Need.Retry)
     }
 
     private fun transfer(app: Context, link: WatchLink, file: ByteArray, series: String): Sending {
@@ -142,14 +142,14 @@ object Watch {
         sending = Sending.Copying(0f)
         val answer = try { link.install(file, ID, version) { sending = Sending.Copying(it) } } catch (e: WatchBusy) {
             // It says the same when a face is in use and when there is no room for a new one.
-            if (before.none { it.id == ID } && before.count { !it.factory } >= ROOM) throw Stop("El reloj está lleno: ya tiene $ROOM carátulas descargadas. Borra una para hacer sitio.", Need.Room)
+            if (before.none { it.id == ID } && before.count { !it.factory } >= ROOM) throw Stop(tr("El reloj está lleno: ya tiene $ROOM carátulas descargadas. Borra una para hacer sitio.", "The watch is full: it already has $ROOM downloaded faces. Delete one to make room."), Need.Room)
             throw e
         }
         sending = Sending.Checking
         val now = link.installed()
         Log.i(TAG, "sent $ID $version, answer: $answer")
         Log.i(TAG, "en el reloj: " + now.joinToString { "${it.id} ${it.version} ${it.state}" })
-        val mine = now.firstOrNull { it.id == ID && it.version == version } ?: throw IOException("el reloj no guardó la carátula")
+        val mine = now.firstOrNull { it.id == ID && it.version == version } ?: throw IOException(tr("el reloj no guardó la carátula", "the watch did not save the face ($answer)"))
         return Sending.Done(mine.active)
     }
 
@@ -174,7 +174,7 @@ object Watch {
         } catch (e: IOException) {
             Log.w(TAG, "sesión", e)
             if (!greeted) throw taken(app)
-            throw if (quiet.get()) IOException("el reloj dejó de responder") else e
+            throw if (quiet.get()) IOException(tr("el reloj dejó de responder", "the watch stopped responding")) else e
         } finally {
             guard.cancel()
             runCatching { socket.close() }
@@ -182,8 +182,8 @@ object Watch {
     }
 
     internal fun taken(app: Context) =
-        if (healthInstalled(app)) Stop("No pude hablar con el reloj: HONOR Health suele tener ocupada la conexión.", Need.CloseHealth)
-        else Stop("No pude conectar. Acerca el reloj, comprueba que esté encendido y prueba otra vez.", Need.Retry)
+        if (healthInstalled(app)) Stop(tr("No pude hablar con el reloj: HONOR Health suele tener ocupada la conexión.", "Could not reach the watch: HONOR Health is usually holding the connection."), Need.CloseHealth)
+        else Stop(tr("No pude conectar. Acerca el reloj, comprueba que esté encendido y prueba otra vez.", "Could not connect. Bring the watch closer, make sure it is on, and try again."), Need.Retry)
 
     /** The watch's service has no public name for every phone to look up, so its channel number is tried too. */
     private fun open(device: BluetoothDevice): BluetoothSocket {
@@ -204,6 +204,6 @@ object Watch {
                 runCatching { socket?.close() }
             }
         }
-        throw IOException("no se pudo abrir el canal del reloj")
+        throw IOException(tr("no se pudo abrir el canal del reloj", "could not open the watch's channel"))
     }
 }

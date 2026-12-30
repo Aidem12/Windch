@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,18 +64,25 @@ fun GalleryScreen(state: LazyGridState, onShelf: () -> Unit, onOpen: (String) ->
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp).enter(0), verticalAlignment = Alignment.CenterVertically) {
-                Text("Carátulas", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                Pill("Nueva", Icons.Add) { onNew(Face(Studio.newId(), "Mi carátula")) }
+                Text(tr("Carátulas", "Faces"), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Pill(tr("Nueva", "New"), Icons.Add) { onNew(Face(Studio.newId(), tr("Mi carátula", "My face"))) }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { Pill("En el reloj", Icons.Watch, Modifier.fillMaxWidth().enter(1), onClick = onShelf) }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            val context = LocalContext.current
+            Row(Modifier.fillMaxWidth().enter(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pill(tr("En el reloj", "On the watch"), Icons.Watch, Modifier.weight(1f), onClick = onShelf)
+                // Named in the other language, for whoever doesn't read this one.
+                Pill(tr("English", "Español"), null) { Language.switch(context) }
+            }
+        }
         itemsIndexed(Studio.faces, key = { _, f -> f.id }) { i, face ->
             Column(Modifier.animateItem().enter(i + 1, pop = true).pressable { onOpen(face.id) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 WatchPicture(Studio.pictures[face.id], Modifier.fillMaxWidth())
                 Text(face.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
             }
         }
-        if (gone.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Pill("Recuperar carátulas borradas (${gone.size})", Icons.Undo, Modifier.fillMaxWidth()) { restoring = true } }
+        if (gone.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Pill(tr("Recuperar carátulas borradas (${gone.size})", "Restore deleted faces (${gone.size})"), Icons.Undo, Modifier.fillMaxWidth()) { restoring = true } }
     }
     if (restoring && gone.isNotEmpty()) RestoreQuestion(gone, onDismiss = { restoring = false }) { Studio.restore(it); if (gone.isEmpty()) restoring = false }
 }

@@ -93,7 +93,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
             if (file.size <= limit) return file
             best = file
         }
-        error("La carátula ocupa ${best!!.size / 1024} KB y el máximo es ${limit / 1024} KB. Prueba con un fondo más sencillo.")
+        error(tr("La carátula ocupa ${best!!.size / 1024} KB y el máximo es ${limit / 1024} KB. Prueba con un fondo más sencillo.", "The face is ${best!!.size / 1024} KB and the limit is ${limit / 1024} KB. Try a simpler background."))
     }
 
     private fun assemble(art: FaceArt, packed: IdentityHashMap<Pixels, ByteArray>, quality: Quality): ByteArray {
@@ -102,7 +102,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         fun single(data: ByteArray) = (SINGLE or 1) + single.also { it += data }.lastIndex
         fun still(p: Pixels) = single(section(1, p.w, p.h, listOf(packed.getOrPut(p) { small(p) })))
         fun set(list: List<Pixels>): Int {
-            check(list.size in 2..255 && list.all { it.w == list[0].w && it.h == list[0].h }) { "imágenes de distinto tamaño" }
+            check(list.size in 2..255 && list.all { it.w == list[0].w && it.h == list[0].h }) { tr("imágenes de distinto tamaño", "images of different sizes") }
             return SET + sets.also { it += section(list.size, list[0].w, list[0].h, list.map { p -> packed.getOrPut(p) { small(p) } }) }.lastIndex
         }
         fun rule(kind: Int, vararg words: Int) = RULE + rules.also { it += Bytes().le32(kind).apply { words.forEach(::le32) }.done() }.lastIndex
@@ -142,7 +142,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         fun table(first: Int, list: List<ByteArray>) = list.forEachIndexed { i, d -> head.le32(first + i).le32(0).le32(headSize + body.size()).le32(d.size); body.write(d) }
         table(SINGLE or 1, single); table(SET, sets); table(MOVE, moves); table(RULE, rules)
         art.elements.forEachIndexed { i, e ->
-            check(e.x in 0 until FACE_W && e.y in 0 until FACE_H) { "elemento fuera de la pantalla" }
+            check(e.x in 0 until FACE_W && e.y in 0 until FACE_H) { tr("elemento fuera de la pantalla", "element outside the screen") }
             head.le32(ids[i]).le32(e.y shl 16 or e.x).le32(0).le32(0)
         }
         val h = head.done()
@@ -157,7 +157,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
      * and the background in six pieces that a group puts together.
      */
     fun buildX5i(art: FaceArt): ByteArray {
-        if (art.elements.any { it is Element.Moving }) error("Las animaciones todavía no funcionan en el X5i. Prueba con otra carátula.")
+        if (art.elements.any { it is Element.Moving }) error(tr("Las animaciones todavía no funcionan en el X5i. Prueba con otra carátula.", "Animations are not supported on the X5i yet. Try another face."))
         var size = 0
         for (quality in listOf(92, 80, 65, 45)) {
             val file = assembleX5i(art, quality)
@@ -165,7 +165,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
             if (file.size <= Format.X5i.limit) return file
             size = file.size
         }
-        error("La carátula ocupa ${size / 1024} KB y el límite son ${Format.X5i.limit / 1024} KB. Prueba con una más sencilla.")
+        error(tr("La carátula ocupa ${size / 1024} KB y el límite son ${Format.X5i.limit / 1024} KB. Prueba con una más sencilla.", "The face is ${size / 1024} KB and the limit is ${Format.X5i.limit / 1024} KB. Try a simpler one."))
     }
 
     private fun assembleX5i(art: FaceArt, quality: Int): ByteArray {
@@ -176,7 +176,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         fun fine(p: Pixels) = packed.getOrPut(p) { Ajpg.encode(p, quality, true) }
         fun single(data: ByteArray) = SINGLE + single.also { it += data }.lastIndex
         fun set(list: List<Pixels>): Int {
-            check(list.size in 2..255 && list.all { it.w == list[0].w && it.h == list[0].h }) { "imágenes de distinto tamaño" }
+            check(list.size in 2..255 && list.all { it.w == list[0].w && it.h == list[0].h }) { tr("imágenes de distinto tamaño", "images of different sizes") }
             val images = list.map(::small)
             // The four digits of the time often share their pictures: they go in the file only once.
             val data = made.getOrPut(images.map { System.identityHashCode(it) }) {
@@ -210,7 +210,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
             }
             // The same words as on the 2i, but the picture is a small one, with finer edges.
             is Element.Hand -> rule(0x30000000 or e.source, ANY, single(one(e.picture.w, e.picture.h, fine(e.picture))), 0, e.count shl 8, HAND_Y shl 16 or HAND_X, e.turn shl 16, 0) to size(e.picture)
-            is Element.Moving -> error("no en el X5i")
+            is Element.Moving -> error(tr("no en el X5i", "not on the X5i"))
         } }
 
         val count = ids.size
@@ -232,7 +232,7 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         }
         table(SINGLE, single); table(SET, sets); table(RULE, rules); table(GROUP, groups)
         art.elements.forEachIndexed { i, e ->
-            check(e.x in 0 until FACE_W && e.y in 0 until FACE_H) { "elemento fuera de la pantalla" }
+            check(e.x in 0 until FACE_W && e.y in 0 until FACE_H) { tr("elemento fuera de la pantalla", "element outside the screen") }
             head.le32(ids[i].first).le32(e.y shl 16 or e.x).le32(0).le32(ids[i].second)
         }
         val h = head.done()

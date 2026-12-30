@@ -413,6 +413,9 @@ class Painter(private val photos: (String) -> Bitmap?) {
         override fun removeEldestEntry(eldest: Map.Entry<Any, List<Bitmap>>) = size > 130
     }
 
+    /** What was drawn may have words in another language. */
+    fun forget() = cache.clear()
+
     private fun cached(key: Any, make: () -> List<Bitmap>) = cache.getOrPut(key, make)
 
     private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
@@ -677,8 +680,8 @@ class Painter(private val photos: (String) -> Bitmap?) {
         fun cornerSize(size: Int) = (size * 4.25f).roundToInt() to (size * 5.5f).roundToInt()
         /** The watch's own faces have up to 24 things on them. */
         private const val MOST = 24
-        val MONTHS = listOf("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
-        val DAYS = listOf("LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO")
+        val MONTHS get() = listOf(tr("ENE", "JAN"), "FEB", "MAR", tr("ABR", "APR"), "MAY", "JUN", "JUL", tr("AGO", "AUG"), "SEP", "OCT", "NOV", tr("DIC", "DEC"))
+        val DAYS get() = listOf(tr("LUNES", "MONDAY"), tr("MARTES", "TUESDAY"), tr("MIÉRCOLES", "WEDNESDAY"), tr("JUEVES", "THURSDAY"), tr("VIERNES", "FRIDAY"), tr("SÁBADO", "SATURDAY"), tr("DOMINGO", "SUNDAY"))
 
         val ICONS = mapOf(
             Part.Kcal to "M12,2C13,6 18,8.5 18,14A6,6 0 0 1 6,14C6,11.500 7.200,10 8.500,8.800C8.700,11 9.500,12 10.500,12C12.500,9 10.500,6 12,2Z",

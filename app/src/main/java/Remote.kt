@@ -83,8 +83,8 @@ object Music {
         val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); val most = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val c = controller
         val m = c?.metadata
-        if (c == null) return Playing("Música del teléfono", "", audio.isMusicActive, volume, most)
-        return Playing(Notice.trim(m?.getText(MediaMetadata.METADATA_KEY_TITLE) ?: m?.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE), 60).ifEmpty { "Música del teléfono" },
+        if (c == null) return Playing(tr("Música del teléfono", "Phone music"), "", audio.isMusicActive, volume, most)
+        return Playing(Notice.trim(m?.getText(MediaMetadata.METADATA_KEY_TITLE) ?: m?.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE), 60).ifEmpty { tr("Música del teléfono", "Phone music") },
             Notice.trim(m?.getText(MediaMetadata.METADATA_KEY_ARTIST) ?: m?.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE), 40),
             c.playbackState?.state == PlaybackState.STATE_PLAYING, volume, most)
     }

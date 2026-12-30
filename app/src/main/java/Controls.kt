@@ -141,7 +141,7 @@ fun Colors(label: String, value: Int, onChange: (Int) -> Unit) {
         Text(label, fontSize = 15.sp)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             // The rainbow comes first and wears the ring when the color is none of the others.
-            Swatch(Modifier.background(Brush.sweepGradient(rainbow)), value !in colors, "Otro color") { mixing = true }
+            Swatch(Modifier.background(Brush.sweepGradient(rainbow)), value !in colors, tr("Otro color", "Custom color")) { mixing = true }
             for (c in colors) Swatch(Modifier.background(Color(c)), c == value, "Color ${"%06x".format(c and 0xFFFFFF)}") { onChange(c) }
         }
     }
@@ -166,12 +166,12 @@ private fun Mixer(value: Int, onDismiss: () -> Unit, onDone: (Int) -> Unit) {
     val hue = (h * 360f).coerceIn(0f, 359.9f)
     val mixed = Color.hsv(hue, s, v)
     Sheet(onDismiss) {
-        Text("Otro color", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Otro color", "Custom color"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.padding(vertical = 14.dp).fillMaxWidth().height(56.dp).clip(RoundedCornerShape(12.dp)).background(mixed))
-        Text("Tono", fontSize = 15.sp); Bar(h, "Tono", track = Brush.horizontalGradient(rainbow)) { h = it }
-        Text("Intensidad", fontSize = 15.sp); Bar(s, "Intensidad", track = Brush.horizontalGradient(listOf(Color.hsv(hue, 0f, v), Color.hsv(hue, 1f, v)))) { s = it }
-        Text("Brillo", fontSize = 15.sp); Bar(v, "Brillo", track = Brush.horizontalGradient(listOf(Color.Black, Color.hsv(hue, s, 1f)))) { v = it }
-        Buttons("Usar", onDismiss) { onDone(android.graphics.Color.HSVToColor(floatArrayOf(hue, s, v))) }
+        Text(tr("Tono", "Hue"), fontSize = 15.sp); Bar(h, tr("Tono", "Hue"), track = Brush.horizontalGradient(rainbow)) { h = it }
+        Text(tr("Intensidad", "Saturation"), fontSize = 15.sp); Bar(s, tr("Intensidad", "Saturation"), track = Brush.horizontalGradient(listOf(Color.hsv(hue, 0f, v), Color.hsv(hue, 1f, v)))) { s = it }
+        Text(tr("Brillo", "Brightness"), fontSize = 15.sp); Bar(v, tr("Brillo", "Brightness"), track = Brush.horizontalGradient(listOf(Color.Black, Color.hsv(hue, s, 1f)))) { v = it }
+        Buttons(tr("Usar", "Use"), onDismiss) { onDone(android.graphics.Color.HSVToColor(floatArrayOf(hue, s, v))) }
     }
 }
 
@@ -182,7 +182,7 @@ private fun Sheet(onDismiss: () -> Unit, content: @Composable () -> Unit) = Dial
 
 @Composable
 private fun Buttons(ok: String, onDismiss: () -> Unit, onOk: () -> Unit) = Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Pill("Cancelar", null, Modifier.weight(1f), onClick = onDismiss)
+    Pill(tr("Cancelar", "Cancel"), null, Modifier.weight(1f), onClick = onDismiss)
     Pill(ok, null, Modifier.weight(1f), onClick = onOk)
 }
 
@@ -196,30 +196,30 @@ fun Question(title: String, body: String, ok: String, onDismiss: () -> Unit, onO
 /** The deleted faces, to bring back one or all of them. */
 @Composable
 fun RestoreQuestion(gone: List<Face>, onDismiss: () -> Unit, onRestore: (List<Face>) -> Unit) = Sheet(onDismiss) {
-    Text("Recuperar carátulas borradas", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-    Text("Vuelven como venían con la app, al principio de tus carátulas.", color = Palette.Sub, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+    Text(tr("Recuperar carátulas borradas", "Restore deleted faces"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(tr("Vuelven como venían con la app, al principio de tus carátulas.", "They come back as they came with the app, at the top of your faces."), color = Palette.Sub, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
     Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (f in gone) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(f.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Pill("Recuperar", Icons.Undo) { onRestore(listOf(f)) }
+            Pill(tr("Recuperar", "Restore"), Icons.Undo) { onRestore(listOf(f)) }
         }
     }
     Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Pill("Cerrar", null, Modifier.weight(1f), onClick = onDismiss)
-        if (gone.size > 1) Pill("Recuperar todas", null, Modifier.weight(1f)) { onRestore(gone) }
+        Pill(tr("Cerrar", "Close"), null, Modifier.weight(1f), onClick = onDismiss)
+        if (gone.size > 1) Pill(tr("Recuperar todas", "Restore all"), null, Modifier.weight(1f)) { onRestore(gone) }
     }
 }
 
 @Composable
 fun NameQuestion(name: String, onDismiss: () -> Unit, onOk: (String) -> Unit) = Sheet(onDismiss) {
     var text by remember { mutableStateOf(name) }
-    Text("Nombre", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text(tr("Nombre", "Name"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
     BasicTextField(text, { text = it.take(30) }, singleLine = true, textStyle = TextStyle(Color.White, 17.sp), cursorBrush = SolidColor(Palette.Accent),
         modifier = Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Palette.Fill).padding(14.dp))
-    Buttons("Guardar", onDismiss) { if (text.isNotBlank()) onOk(text.trim()) }
+    Buttons(tr("Guardar", "Save"), onDismiss) { if (text.isNotBlank()) onOk(text.trim()) }
 }
 
 @Composable
 fun AddTile(modifier: Modifier, onClick: () -> Unit) = Box(modifier.pressable(scale = .92f, onClick = onClick).clip(RoundedCornerShape(12.dp)).background(Palette.Fill), contentAlignment = Alignment.Center) {
-    Icon(Icons.Add, "Elegir una foto del teléfono", tint = Palette.Accent, modifier = Modifier.size(28.dp))
+    Icon(Icons.Add, tr("Elegir una foto del teléfono", "Pick a photo from phone"), tint = Palette.Accent, modifier = Modifier.size(28.dp))
 }

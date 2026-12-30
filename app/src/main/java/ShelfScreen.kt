@@ -48,9 +48,9 @@ object Shelf {
     private var job: Job? = null
 
     fun stale() { faces = null }
-    fun load(c: Context) = run(c, "Leyendo las carátulas del reloj…", null) { it.installed() }
-    fun show(c: Context, f: Installed) = run(c, "Poniéndola en el reloj…", f.id) { it.show(f) }
-    fun remove(c: Context, f: Installed) = run(c, "Borrándola del reloj…", f.id) { it.remove(f) }
+    fun load(c: Context) = run(c, tr("Leyendo las carátulas del reloj…", "Reading watch faces…"), null) { it.installed() }
+    fun show(c: Context, f: Installed) = run(c, tr("Poniéndola en el reloj…", "Applying to the watch…"), f.id) { it.show(f) }
+    fun remove(c: Context, f: Installed) = run(c, tr("Borrándola del reloj…", "Removing from watch…"), f.id) { it.remove(f) }
 
     private fun run(c: Context, what: String, id: String?, work: (WatchLink) -> List<Installed>) {
         if (job?.isActive == true) return
@@ -76,35 +76,35 @@ fun ShelfScreen(onBack: () -> Unit) {
     val doing = Shelf.doing
     val all = Shelf.faces
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-        BackRow("Carátulas", onBack = onBack)
+        BackRow(tr("Carátulas", "Faces"), onBack = onBack)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp).enter(0), verticalAlignment = Alignment.CenterVertically) {
-                Text("En el reloj", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-                Pill("Actualizar", Icons.Refresh, busy = doing != null) { Shelf.load(context) }
+                Text(tr("En el reloj", "On the watch"), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Pill(tr("Actualizar", "Refresh"), Icons.Refresh, busy = doing != null) { Shelf.load(context) }
             }
             Shelf.trouble?.let { (reason, need) -> Trouble(reason, need, onRetry = { Shelf.load(context) }) }
             if (all == null) { if (doing != null) Text(doing.first, color = Palette.Sub, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp)); return@Column }
             val (own, others) = all.partition { it.factory }.let { (a, b) -> b to a }
-            Title("Descargadas (${own.size} de ${Watch.ROOM})")
-            if (own.size >= Watch.ROOM) Note("El reloj está lleno: no admite más descargadas hasta que borres una." + if (own.any { it.id == Watch.ID }) " Las que envías desde esta app no ocupan más, siempre cambian la misma." else "")
-            if (own.isEmpty()) Note("El reloj solo tiene las carátulas con las que vino.")
+            Title(tr("Descargadas (${own.size} de ${Watch.ROOM})", "Downloaded (${own.size} of ${Watch.ROOM})"))
+            if (own.size >= Watch.ROOM) Note(tr("El reloj está lleno: no admite más descargadas hasta que borres una.", "The watch is full: it won't accept more until you delete one.") + if (own.any { it.id == Watch.ID }) tr(" Las que envías desde esta app no ocupan más, siempre cambian la misma.", " Faces sent from this app always replace the same slot.") else "")
+            if (own.isEmpty()) Note(tr("El reloj solo tiene las carátulas con las que vino.", "The watch only has its factory faces."))
             own.forEachIndexed { i, f -> Line(f, label(context, f, i), doing, true) { deleting = f } }
-            if (own.size > 1) Text("El reloj no dice cómo se llaman las descargadas con HONOR Health. Para reconocer una, tócale «Poner» y mírala en el reloj.", color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 4.dp))
-            Title("De fábrica (${others.size})")
-            others.forEachIndexed { i, f -> Line(f, "De fábrica ${i + 1}", doing, false) {} }
-            Text("Vienen con el reloj y no se pueden borrar.", color = Palette.Sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            if (own.size > 1) Text(tr("El reloj no dice cómo se llaman las descargadas con HONOR Health. Para reconocer una, tócale «Poner» y mírala en el reloj.", "The watch does not report names of faces downloaded with HONOR Health. To identify one, tap \"Apply\" and check the watch."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            Title(tr("De fábrica (${others.size})", "Factory (${others.size})"))
+            others.forEachIndexed { i, f -> Line(f, tr("De fábrica ${i + 1}", "Factory ${i + 1}"), doing, false) {} }
+            Text(tr("Vienen con el reloj y no se pueden borrar.", "These come with the watch and cannot be deleted."), color = Palette.Sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
     deleting?.let { f ->
         val name = label(context, f, all.orEmpty().filter { !it.factory }.indexOfFirst { it.id == f.id })
-        Question("¿Borrar «$name» del reloj?", if (f.id == Watch.ID) "Se quita del reloj. El diseño sigue guardado en esta app y puedes volver a enviarlo." else "Se quita del reloj y no se puede deshacer. Para recuperarla tendrías que descargarla otra vez desde HONOR Health.",
-            "Borrar", onDismiss = { deleting = null }) { deleting = null; Shelf.remove(context, f) }
+        Question(tr("¿Borrar «$name» del reloj?", "Delete \"$name\" from the watch?"), if (f.id == Watch.ID) tr("Se quita del reloj. El diseño sigue guardado en esta app y puedes volver a enviarlo.", "Removed from the watch. The design is still saved in this app and can be sent again.") else tr("Se quita del reloj y no se puede deshacer. Para recuperarla tendrías que descargarla otra vez desde HONOR Health.", "Removed from the watch. This cannot be undone. To get it back you would need to download it again from HONOR Health."),
+            tr("Borrar", "Delete"), onDismiss = { deleting = null }) { deleting = null; Shelf.remove(context, f) }
     }
 }
 
 /** The one this app sends has a name; of the others the watch only tells a number. */
 private fun label(c: Context, f: Installed, i: Int) =
-    if (f.id == Watch.ID) c.getSharedPreferences("reloj", Context.MODE_PRIVATE).getString("nombre", null) ?: "La de esta app" else "Descargada ${i + 1}"
+    if (f.id == Watch.ID) c.getSharedPreferences("reloj", Context.MODE_PRIVATE).getString("nombre", null) ?: tr("La de esta app", "This app's face") else tr("Descargada ${i + 1}", "Downloaded ${i + 1}")
 
 @Composable
 private fun Title(text: String) = Text(text, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
@@ -120,11 +120,11 @@ private fun Line(f: Installed, name: String, doing: Pair<String, String?>?, remo
         else Box(Modifier.size(48.dp, 55.dp).clip(WatchShape).background(Palette.Fill), contentAlignment = Alignment.Center) { Icon(Icons.Watch, null, tint = Palette.Sub, modifier = Modifier.size(22.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(if (mine) doing!!.first else if (f.active) "Puesta ahora" else "N.º ${f.id}", color = if (f.active && !mine) Color(0xFF34C759) else Palette.Sub, fontSize = 14.sp)
+            Text(if (mine) doing!!.first else if (f.active) tr("Puesta ahora", "Active now") else "N.º ${f.id}", color = if (f.active && !mine) Color(0xFF34C759) else Palette.Sub, fontSize = 14.sp)
         }
         if (!f.active) {
-            Pill("Poner", null, busy = mine) { if (doing == null) Shelf.show(context, f) }
-            if (removable) IconTap(Icons.Delete, "Borrar $name", tint = if (doing == null) Palette.Accent else Palette.Dim) { if (doing == null) onDelete() }
+            Pill(tr("Poner", "Apply"), null, busy = mine) { if (doing == null) Shelf.show(context, f) }
+            if (removable) IconTap(Icons.Delete, tr("Borrar $name", "Delete $name"), tint = if (doing == null) Palette.Accent else Palette.Dim) { if (doing == null) onDelete() }
         }
     }
 }

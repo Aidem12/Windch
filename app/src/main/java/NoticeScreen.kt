@@ -63,7 +63,7 @@ private object AppList {
 private suspend fun entries(c: Context): List<Entry> = withContext(Dispatchers.IO) {
     val pm = c.packageManager
     pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.packageName }.distinct().filter { it != c.packageName }
-        .mapNotNull { p -> runCatching { Entry(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString()) }.getOrNull() }.sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale("es"))) { it.name })
+        .mapNotNull { p -> runCatching { Entry(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)).toString()) }.getOrNull() }.sortedWith(compareBy(java.text.Collator.getInstance(if (Language.english) java.util.Locale.ENGLISH else java.util.Locale("es"))) { it.name })
 }
 
 @Composable
@@ -80,37 +80,37 @@ fun NoticeScreen() {
     val shown = remember(AppList.apps, all, search) { if (!all) few else AppList.apps.filter { search.isBlank() || it.name.contains(search.trim(), true) } }
     val bars = WindowInsets.systemBars.asPaddingValues()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, bars.calculateTopPadding() + 12.dp, 16.dp, bars.calculateBottomPadding() + 96.dp)) {
-        item { Text("Avisos", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp).enter(0)) }
+        item { Text(tr("Avisos", "Notices"), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 4.dp, bottom = 14.dp).enter(0)) }
         item { TieCard(1) }
         item {
             Column(Modifier.padding(top = 14.dp).fillMaxWidth().enter(2).clip(RoundedCornerShape(18.dp)).background(Palette.Surface).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Toggle("Mandar los avisos al reloj", NoticeRules.on) { NoticeRules.turn(it) }
+                Toggle(tr("Mandar los avisos al reloj", "Send notices to watch"), NoticeRules.on) { NoticeRules.turn(it) }
                 if (NoticeRules.on) {
                     if (!allowed) {
-                        Text("Android te pide permiso para que esta app lea las notificaciones. Solo se mandan al reloj: no se guardan ni salen a internet.", color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
-                        SolidButton("Dar permiso", null) { context.open(NoticeRules.settings(context)) }
+                        Text(tr("Android te pide permiso para que esta app lea las notificaciones. Solo se mandan al reloj: no se guardan ni salen a internet.", "Android requires permission for this app to read notifications. They are only sent to the watch: not stored or sent to the internet."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
+                        SolidButton(tr("Dar permiso", "Grant permission"), null) { context.open(NoticeRules.settings(context)) }
                         if (Build.VERSION.SDK_INT >= 33) {
-                            Text("¿Sale «Ajuste restringido» o no se queda activado? Android lo bloquea en las apps que no vienen de Play Store. Después de intentarlo una vez, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a «Dar permiso».", color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
-                            Pill("Información de la app", null, Modifier.fillMaxWidth()) { context.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+                            Text(tr("¿Sale «Ajuste restringido» o no se queda activado? Android lo bloquea en las apps que no vienen de Play Store. Después de intentarlo una vez, abre la información de la app, toca los tres puntos de arriba, elige «Permitir ajustes restringidos» y vuelve a «Dar permiso».", "Getting \"Restricted setting\" or it won't stay enabled? Android blocks this for apps not from the Play Store. After trying once, open the app info, tap the three dots at the top, choose \"Allow restricted settings\" and try \"Grant permission\" again."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
+                            Pill(tr("Información de la app", "App info"), null, Modifier.fillMaxWidth()) { context.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
                         }
                     }
-                    if (!Live.enabled) Text("Activa «Mantener la conexión» para que lleguen.", color = Palette.Sub, fontSize = 14.sp)
-                    Toggle("Solo con la pantalla apagada", NoticeRules.onlyAway) { NoticeRules.away(it) }
-                    if (Live.enabled) Pill("Mandar un aviso de prueba", null, Modifier.fillMaxWidth()) { Live.test() }
+                    if (!Live.enabled) Text(tr("Activa «Mantener la conexión» para que lleguen.", "Enable \"Keep connection\" for them to arrive."), color = Palette.Sub, fontSize = 14.sp)
+                    Toggle(tr("Solo con la pantalla apagada", "Only when screen is off"), NoticeRules.onlyAway) { NoticeRules.away(it) }
+                    if (Live.enabled) Pill(tr("Mandar un aviso de prueba", "Send a test notice"), null, Modifier.fillMaxWidth()) { Live.test() }
                     Live.said?.let { Text(it, color = Palette.Sub, fontSize = 14.sp) }
                 }
             }
         }
         if (NoticeRules.on) {
             item { Text("Apps", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 6.dp)) }
-            if (all) item { Box(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) { Field(search, "Buscar app") { search = it.take(40) } } }
+            if (all) item { Box(Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) { Field(search, tr("Buscar app", "Search app")) { search = it.take(40) } } }
             items(shown, key = { it.id }, contentType = { "app" }) { a ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(a.id)
                     Box(Modifier.padding(start = 12.dp)) { Toggle(a.name, a.id !in NoticeRules.silenced) { NoticeRules.silence(a.id, !it) } }
                 }
             }
-            if (AppList.apps.size > FEW) item { Pill(if (all) "Ver menos" else "Ver todas (${AppList.apps.size})", null, Modifier.padding(top = 10.dp).fillMaxWidth()) { all = !all; search = "" } }
+            if (AppList.apps.size > FEW) item { Pill(if (all) tr("Ver menos", "Show less") else tr("Ver todas (${AppList.apps.size})", "Show all (${AppList.apps.size})"), null, Modifier.padding(top = 10.dp).fillMaxWidth()) { all = !all; search = "" } }
         }
     }
 }

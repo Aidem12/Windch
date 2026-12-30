@@ -104,7 +104,7 @@ private fun App() {
 @Composable
 private fun Tabs(selected: Int, modifier: Modifier, onSelect: (Int) -> Unit) {
     Row(modifier.fillMaxWidth().background(Brush.verticalGradient(0f to Color.Transparent, .3f to Palette.Background.copy(alpha = .94f), 1f to Palette.Background)).navigationBarsPadding().padding(top = 22.dp, bottom = 8.dp)) {
-        (listOf("Carátulas" to Icons.Watch, "Salud" to Icons.Heart, "Reloj" to Icons.Clock) + if (BuildConfig.NOTICES) listOf("Avisos" to Icons.Bell) else emptyList()).forEachIndexed { i, (name, icon) ->
+        (listOf(tr("Carátulas", "Faces") to Icons.Watch, tr("Salud", "Health") to Icons.Heart, tr("Reloj", "Watch") to Icons.Clock) + if (BuildConfig.NOTICES) listOf(tr("Avisos", "Notices") to Icons.Bell) else emptyList()).forEachIndexed { i, (name, icon) ->
             val color = if (i == selected) Palette.Accent else Palette.Sub
             Column(Modifier.weight(1f).pressable(scale = .9f) { onSelect(i) }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(icon, null, tint = color, modifier = Modifier.size(25.dp))

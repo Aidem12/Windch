@@ -97,13 +97,13 @@ fun Painter.Drawn.problem(): String? {
         var all = 0.0; var n = 0
         for (y in max(0, r.top) until min(FACE_H, r.bottom) step 5) for (x in max(0, r.left) until min(FACE_W, r.right) step 5) { all += light(background.getPixel(x, y)); n++ }
         val behind = if (n == 0) 0.0 else all / n
-        if (colors(p).any { val c = light(it); (max(c, behind) + .05) / (min(c, behind) + .05) < 1.9 }) return "${p.article} casi no se distingue${if (p.many) "n" else ""} del fondo"
+        if (colors(p).any { val c = light(it); (max(c, behind) + .05) / (min(c, behind) + .05) < 1.9 }) return tr("${p.article} casi no se distingue${if (p.many) "n" else ""} del fondo", "${p.article} ${if (p.many) "are" else "is"} hard to see against the background")
     }
     for (i in parts.indices) for (j in i + 1 until parts.size) {
         val (p, a) = parts[i]; val (q, b) = parts[j]
         // Without a small margin, which the pictures have empty.
         if (a.any { m -> b.any { n -> Rect.intersects(Rect(m).apply { inset(3, 3) }, Rect(n).apply { inset(3, 3) }) } })
-            return "${q.article} se encima${if (q.many) "n" else ""} con ${p.article.replaceFirstChar { it.lowercase() }}"
+            return tr("${q.article} se encima${if (q.many) "n" else ""} con ${p.article.replaceFirstChar { it.lowercase() }}", "${q.article} ${if (q.many) "overlap" else "overlaps"} ${if (p == Part.Half) p.article else p.article.replaceFirstChar { it.lowercase() }}")
     }
     val round = FACE_W * .236f
     for ((p, pieces) in parts) {
@@ -111,7 +111,7 @@ fun Painter.Drawn.problem(): String? {
             val dx = max(round - x, x - (FACE_W - round)); val dy = max(round - y, y - (FACE_H - round))
             dx > 0 && dy > 0 && hypot(dx, dy) > round + 6
         }
-        if (out) return "${p.article} se corta${if (p.many) "n" else ""} en la esquina"
+        if (out) return tr("${p.article} se corta${if (p.many) "n" else ""} en la esquina", "${p.article} ${if (p.many) "are" else "is"} cut off at the corner")
     }
     return null
 }

@@ -9,10 +9,13 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 /** What the watch measures by itself, all day long. */
-enum class Measure(val command: Int, val label: String, val about: String) {
-    Pulse(0x17, "Pulso continuo", "Mide el pulso todo el día."),
-    Oxygen(0x24, "Oxígeno automático", "Mide el oxígeno en sangre cuando estás quieto. Gasta algo más de batería."),
-    Stress(0x09, "Estrés automático", "En tu reloj aparece como «presión». Lo calcula con el pulso; no es la presión arterial."),
+enum class Measure(val command: Int, private val name1: Two, private val name2: Two) {
+    Pulse(0x17, Two("Pulso continuo", "Continuous heart rate"), Two("Mide el pulso todo el día.", "Measures heart rate all day.")),
+    Oxygen(0x24, Two("Oxígeno automático", "Auto blood oxygen"), Two("Mide el oxígeno en sangre cuando estás quieto. Gasta algo más de batería.", "Measures blood oxygen when you are still. Uses a bit more battery.")),
+    Stress(0x09, Two("Estrés automático", "Auto stress"), Two("En tu reloj aparece como «presión». Lo calcula con el pulso; no es la presión arterial.", "Shown as \"pressure\" on the watch. Calculated from heart rate; not blood pressure.")),;
+
+    val label get() = name1.now
+    val about get() = name2.now
 }
 
 data class Person(val height: Int = 170, val weight: Int = 70, val born: Int = 1995, val woman: Boolean = false) { val age get() = (LocalDate.now().year - born).coerceIn(5, 110) }
@@ -20,7 +23,7 @@ data class Person(val height: Int = 170, val weight: Int = 70, val born: Int = 1
 data class Contact(val name: String, val number: String)
 
 /** Days are bits: 1 Monday, 2 Tuesday… 0 rings only once. */
-data class Alarm(val hour: Int, val minute: Int, val days: Int = 0, val name: String = "Alarma", val on: Boolean = true) {
+data class Alarm(val hour: Int, val minute: Int, val days: Int = 0, val name: String = tr("Alarma", "Alarm"), val on: Boolean = true) {
     val time get() = "%d:%02d".format(hour, minute)
     companion object { const val MOST = 5 }
 }

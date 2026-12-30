@@ -158,8 +158,8 @@ object Live {
     }
 
     fun test() {
-        said = if (tie == Tie.On) null else "Se enviará en cuanto el reloj esté conectado."
-        tell(Notice(app.packageName, TEST, "¡Funciona! Así llegarán tus avisos.", Kind.Message))
+        said = if (tie == Tie.On) null else tr("Se enviará en cuanto el reloj esté conectado.", "It will be sent as soon as the watch connects.")
+        tell(Notice(app.packageName, TEST, tr("¡Funciona! Así llegarán tus avisos.", "It works! This is how your notifications will arrive."), Kind.Message))
     }
 
     /** Lets something else (sending a face) have the watch for itself; the connection comes back afterwards. */
@@ -206,7 +206,7 @@ object Live {
     } catch (e: IOException) {
         coroutineContext.ensureActive()
         Log.w(Watch.TAG, "conexión", e)
-        Tie.Waiting("Se perdió la conexión con el reloj.", Need.Retry)
+        Tie.Waiting(tr("Se perdió la conexión con el reloj.", "Connection to the watch was lost."), Need.Retry)
     } finally { ask = false }
 
     private suspend fun talk(once: Boolean) {
@@ -237,7 +237,7 @@ object Live {
                 val limit = SystemClock.elapsedRealtime() + 10_000
                 while (f == null) {
                     lost.get()?.let { throw it }
-                    if (SystemClock.elapsedRealtime() > limit) throw IOException("el reloj no responde")
+                    if (SystemClock.elapsedRealtime() > limit) throw IOException(tr("el reloj no responde", "the watch is not responding"))
                     f = frames.poll(200, TimeUnit.MILLISECONDS)
                 }
                 f
@@ -373,8 +373,8 @@ class LinkService : Service() {
 
     @SuppressLint("InlinedApi")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("reloj", "Conexión con el reloj", NotificationManager.IMPORTANCE_MIN))
-        val n = Notification.Builder(this, "reloj").setSmallIcon(R.drawable.ic_reloj).setContentTitle("Unido a tu reloj").setContentText(if (BuildConfig.NOTICES) "Recibe tus datos y le lleva los avisos y la música." else "Recibe tus datos y le lleva la música.")
+        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("reloj", tr("Conexión con el reloj", "Watch connection"), NotificationManager.IMPORTANCE_MIN))
+        val n = Notification.Builder(this, "reloj").setSmallIcon(R.drawable.ic_reloj).setContentTitle(tr("Unido a tu reloj", "Connected to your watch")).setContentText(if (BuildConfig.NOTICES) tr("Recibe tus datos y le lleva los avisos y la música.", "Receives your data and sends notifications and music.") else tr("Recibe tus datos y le lleva la música.", "Receives your data and sends music."))
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).setOngoing(true).build()
         fun begin(place: Boolean) {
             ServiceCompat.startForeground(this, 1, n, if (Build.VERSION.SDK_INT < 29) 0 else ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or if (place) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
