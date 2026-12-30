@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -189,6 +191,23 @@ fun Question(title: String, body: String, ok: String, onDismiss: () -> Unit, onO
     Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     Text(body, color = Palette.Sub, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp))
     Buttons(ok, onDismiss, onOk)
+}
+
+/** The deleted faces, to bring back one or all of them. */
+@Composable
+fun RestoreQuestion(gone: List<Face>, onDismiss: () -> Unit, onRestore: (List<Face>) -> Unit) = Sheet(onDismiss) {
+    Text("Recuperar carátulas borradas", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    Text("Vuelven como venían con la app, al principio de tus carátulas.", color = Palette.Sub, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+    Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (f in gone) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(f.name, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Pill("Recuperar", Icons.Undo) { onRestore(listOf(f)) }
+        }
+    }
+    Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Pill("Cerrar", null, Modifier.weight(1f), onClick = onDismiss)
+        if (gone.size > 1) Pill("Recuperar todas", null, Modifier.weight(1f)) { onRestore(gone) }
+    }
 }
 
 @Composable

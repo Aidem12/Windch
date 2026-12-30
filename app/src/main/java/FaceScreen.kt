@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -67,9 +68,13 @@ private val Green = Color(0xFF34C759)
 fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     var deleting by remember { mutableStateOf(false) }
-    val sending = Watch.sending
+    var resetting by remember { mutableStateOf(false) }
+    val original = remember(face) { face.original() }
+    val sending = Watch.sending.let { if ((it is Sending.Failed || it is Sending.Done) && Watch.about != face.id) null else it }
     val busy = sending != null && sending !is Sending.Failed && sending !is Sending.Done
     val leave = { Watch.clear(); onBack() }
+    // The phone's own way back leaves the page just like the arrow does.
+    BackHandler { leave() }
 
     // The phone stays awake while the face travels.
     val view = LocalView.current
@@ -105,7 +110,10 @@ fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -
                             Pill("Editar", Icons.Edit, Modifier.weight(1f), onClick = onEdit)
                             Pill("Duplicar", Icons.Copy, Modifier.weight(1f)) { val copy = face.copy(id = Studio.newId(), name = "${face.name} (copia)"); Studio.put(copy); onOpen(copy.id) }
                         }
-                        Pill("Borrar", Icons.Delete, Modifier.fillMaxWidth()) { deleting = true }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (original != null) Pill("Restaurar", Icons.Undo, Modifier.weight(1f)) { resetting = true }
+                            Pill("Borrar", Icons.Delete, Modifier.weight(1f)) { deleting = true }
+                        }
                     }
                     is Sending.Failed -> Failed(now, onEdit = { Watch.clear(); onEdit() }, onRetry = ::send, onShelf = { Watch.clear(); onShelf() })
                     is Sending.Done -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -120,6 +128,9 @@ fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -
                 }
             }
         }
+    }
+    if (resetting && original != null) Question("¿Restaurar «${face.name}»?", "Vuelve a como venía con la app y se pierden los cambios que le hiciste. Las demás carátulas y la del reloj se quedan como están.", "Restaurar", onDismiss = { resetting = false }) {
+        resetting = false; Studio.put(original)
     }
     if (deleting) Question("¿Borrar «${face.name}»?", "Se quita de este teléfono. La que tengas en el reloj no cambia.", "Borrar", onDismiss = { deleting = false }) {
         deleting = false; leave(); Studio.remove(face.id)

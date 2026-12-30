@@ -54,6 +54,9 @@ object Watch {
 
     var sending by mutableStateOf<Sending?>(null)
         private set
+    /** The face that `sending` is about: how it ended is only told on that one's page. */
+    var about by mutableStateOf<String?>(null)
+        private set
     private var job: Job? = null
     val busy get() = job?.isActive == true
 
@@ -71,6 +74,7 @@ object Watch {
 
     fun send(context: Context, face: Face) {
         if (busy) return
+        about = face.id
         val app = context.applicationContext
         job = Studio.scope.launch {
             sending = try {

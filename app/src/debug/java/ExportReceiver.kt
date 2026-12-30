@@ -45,10 +45,13 @@ class ExportReceiver : BroadcastReceiver() {
                 val patterns = Pattern.entries.map { Face("p-$it", it.label, Background(Fill.Pattern, pattern = it, color = 0xFF101426.toInt(), color2 = 0xFF17A3C2.toInt(), color3 = 0xFFFF8E6E.toInt(), depth = true)) }
                 val dials = Dial.entries.map { Face("d-$it", it.label, Background(marks = true, dial = it), time = Time(show = false), hands = Hands(true, HandStyle.entries[it.ordinal % HandStyle.entries.size], color2 = 0xFF6FF3FF.toInt())) }
                 val inks = Ink.entries.map { Face("i-$it", it.label, Background(), Time(ink = it, font = Font.Bubble, small = .6f, level = it.ordinal % 3, opacity = .8f)) }
-                for (f in starters() + patterns + dials + inks) withContext(Studio.drawing) {
+                val corners = listOf(false, true).map { bare -> Face("c-$bare", "Corners", Background(color = 0xFF1B2140.toInt()), Time(195, 225, 90),
+                    battery = Stat(85, 105, look = Look.Corner, bare = bare), steps = Stat(305, 345, look = Look.Corner, bare = bare, iconColor = 0xFF30D158.toInt()), kcal = Stat(305, 105, look = Look.Corner, bare = bare, iconColor = 0xFFFF9F0A.toInt()), more = mapOf(Part.Goal to Stat(85, 345, look = Look.Corner, bare = bare))) }
+                val hollow = Face("c-hollow", "Hollow", Background(color = 0xFF1B2140.toInt()), Time(195, 225, 90), Day(false), battery = Stat(85, 150, look = Look.Corner, bare = true, size = 40), steps = Stat(0, 0, false), kcal = Stat(0, 0, false), more = mapOf(Part.Date to Stat(170, 170, size = 14, look = Look.None)))
+                for (f in listOf(hollow) + corners + starters() + patterns + dials + inks) withContext(Studio.drawing) {
                     val d = Studio.painter.draw(f)
                     File(out, "${f.id}.png").outputStream().use { o -> d.paint(if (intent.getBooleanExtra("largos", false)) Studio.longest else Sample()).compress(Bitmap.CompressFormat.PNG, 100, o) }
-                    Log.i(Watch.TAG, "dibujada ${f.id} ${f.name}: tapado ${(d.hidden * 100).toInt()} %")
+                    Log.i(Watch.TAG, "dibujada ${f.id} ${f.name}: tapado ${(d.hidden * 100).toInt()} %, ${d.problem()}")
                 }
                 Log.i(Watch.TAG, "EXPORTADAS")
             }

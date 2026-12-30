@@ -70,6 +70,9 @@ fun Face.cured(): Face {
     return if (background.fill == Fill.Vault && s?.lead == "RADAWAY (" && Part.Burn !in more) copy(more = more - Part.Stress + (Part.Burn to s)) else this
 }
 
+/** As the app brought it, if it is one of its own and has been changed. */
+fun Face.original(): Face? = starters().firstOrNull { it.id == id }?.takeIf { it != this }
+
 /** Where each one appears the first time it is shown. */
 private fun usual(p: Part) = when (p) {
     Part.Weather -> Stat(195, 330, false, 26)
@@ -253,11 +256,15 @@ data class Day(
     val disc: Boolean = false, val discColor: Int = GRAY,
 )
 
-enum class Look(val label: String) { Icon("Icono"), Cell("Pila"), Ring("Anillo"), None("Nada"), Night("Sol y luna") }
+enum class Look(val label: String) { Icon("Icono"), Cell("Pila"), Ring("Anillo"), None("Nada"), Night("Sol y luna"), Corner("Línea de esquina") }
+
+/** The ones with a level from 0 to 100, which a line can follow. */
+val leveled = listOf(Part.Battery, Part.Steps, Part.Goal, Part.Kcal, Part.Burn)
 
 /**
  * A number with something above it (or beside it). Cell and Ring follow the battery's level.
  * Night is only for the temperature: a sun by day and a moon by night.
+ * Corner is a line that bends around the nearest corner of the screen; with `bare` it has the icon inside instead of the number.
  * `percent`: whether what goes after the number is shown (%, km, or the month of the date); in the date, `beside` puts the month first.
  */
 data class Stat(
@@ -268,6 +275,7 @@ data class Stat(
     val font: Font = Font.Medium,
     /** How big the icon is for its usual size, and the words that go right before and right after the number. */
     val iconSize: Float = 1f, val lead: String = "", val tail: String = "",
+    val bare: Boolean = false,
 )
 
 const val WHITE = -1
@@ -303,13 +311,13 @@ fun Face.toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put
 
 private fun Stat.toJson() = JSONObject().put("show", show).put("x", x).put("y", y).put("size", size).put("look", look.name).put("beside", beside)
     .put("percent", percent).put("color", hex(color)).put("iconColor", hex(iconColor)).put("disc", disc).put("discColor", hex(discColor)).put("font", font.name)
-    .put("iconSize", iconSize.toDouble()).put("lead", lead).put("tail", tail)
+    .put("iconSize", iconSize.toDouble()).put("lead", lead).put("tail", tail).put("bare", bare)
 
 /** `font` is the one of the whole face: older versions had only that one. */
 private fun stat(j: JSONObject?, d: Stat, font: Font) = if (j == null) d else Stat(
     j.optInt("x", d.x), j.optInt("y", d.y), j.optBoolean("show", d.show), j.optInt("size", d.size), j.pick("look", d.look), j.optBoolean("beside", d.beside),
     j.optBoolean("percent", d.percent), j.color("color", d.color), j.color("iconColor", d.iconColor), j.optBoolean("disc", d.disc), j.color("discColor", d.discColor), j.pick("font", font),
-    j.float("iconSize", d.iconSize), j.optString("lead", d.lead), j.optString("tail", d.tail))
+    j.float("iconSize", d.iconSize), j.optString("lead", d.lead), j.optString("tail", d.tail), j.optBoolean("bare", d.bare))
 
 fun faceFrom(j: JSONObject): Face {
     val d = Face(j.getString("id"), j.optString("name", "Sin nombre"))

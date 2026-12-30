@@ -88,6 +88,12 @@ object Studio {
         if (mine !in used) photos.remove(mine)
     }
 
+    /** The app's own faces that were deleted here. */
+    fun gone(): List<Face> = starters().filter { s -> faces.none { it.id == s.id } }
+
+    /** Puts deleted ones back as they came, the first one on top. */
+    fun restore(back: List<Face>) { for (f in back.reversed()) if (faces.none { it.id == f.id }) put(f) }
+
     fun newId(): String = UUID.randomUUID().toString()
 
     private fun save() {

@@ -551,8 +551,16 @@ private fun StatControls(p: Part, f: Face, s: Stat, setAll: (Face) -> Unit, set:
     if (stats.any { f.stat(it).show && f.stat(it).font != s.font } || letters && f.day.show && f.font != s.font) Pill(if (letters) "Usar esta letra en todos y en el día" else "Usar estos números en todos los datos", null, Modifier.fillMaxWidth()) {
         setAll(f.stats { it.copy(font = s.font) }.copy(font = if (letters) s.font else f.font))
     }
-    val looks = when (p) { Part.Battery -> Look.entries - Look.Night; Part.Weather -> listOf(Look.Icon, Look.Night, Look.None); Part.Steps -> listOf(Look.Icon, Look.Ring, Look.None); Part.Date, Part.Seconds, Part.Half -> emptyList(); else -> listOf(Look.Icon, Look.None) }
-    if (looks.isNotEmpty()) Chips(looks, s.look, { it.label }) { set(s.copy(look = it)) }
+    val looks = when (p) { Part.Battery -> listOf(Look.Icon, Look.Cell, Look.Ring, Look.Corner, Look.None); Part.Weather -> listOf(Look.Icon, Look.Night, Look.None); Part.Steps -> listOf(Look.Icon, Look.Ring, Look.Corner, Look.None); Part.Goal, Part.Kcal, Part.Burn -> listOf(Look.Icon, Look.Corner, Look.None); Part.Date, Part.Seconds, Part.Half -> emptyList(); else -> listOf(Look.Icon, Look.None) }
+    if (looks.isNotEmpty()) Chips(looks, s.look, { it.label }) {
+        // The line goes to the nearest corner, where it is made to be; it can be moved from there.
+        val (w, h) = Painter.cornerSize(s.size)
+        set(if (it == Look.Corner && s.look != Look.Corner) s.copy(look = it, x = if (s.x < FACE_W / 2) 34 + w / 2 else FACE_W - 34 - w / 2, y = if (s.y < FACE_H / 2) 39 + h / 2 else FACE_H - 39 - h / 2) else s.copy(look = it))
+    }
+    if (s.look == Look.Corner && p in leveled) {
+        Text(when (p) { Part.Battery -> "La línea sigue la batería."; Part.Steps, Part.Goal -> "La línea se llena al acercarte a la meta de pasos."; else -> "La línea se llena al acercarte a la meta de calorías." } + " Rodea la esquina que le queda más cerca.", color = Palette.Sub, fontSize = 14.sp)
+        Toggle("Icono en vez del número", s.bare) { set(s.copy(bare = it)) }
+    }
     if (p == Part.Steps && s.look == Look.Ring) Text("El anillo se llena al acercarse a la meta de pasos.", color = Palette.Sub, fontSize = 14.sp)
     if (looks.isNotEmpty() && (s.look == Look.Icon || s.look == Look.Cell || s.look == Look.Night)) Toggle("Icono al lado del número", s.beside) { set(s.copy(beside = it)) }
     when (p) {
@@ -569,7 +577,7 @@ private fun StatControls(p: Part, f: Face, s: Stat, setAll: (Face) -> Unit, set:
     Slide("Tamaño", s.size.toFloat(), 12f..48f, "${s.size}") { set(s.copy(size = it.roundToInt())) }
     val alone = f.background.inverts && !s.disc
     if (alone) Inverted() else Colors(if (words) "Color" else "Color del número", s.color) { set(s.copy(color = it)) }
-    if (!alone && looks.isNotEmpty() && s.look != Look.None) Colors(if (s.look == Look.Ring) "Color del anillo" else "Color del icono", s.iconColor) { set(s.copy(iconColor = it)) }
+    if (!alone && looks.isNotEmpty() && s.look != Look.None) Colors(if (s.look == Look.Ring) "Color del anillo" else if (s.look == Look.Corner) "Color de la línea" else "Color del icono", s.iconColor) { set(s.copy(iconColor = it)) }
     Toggle("Círculo detrás", s.disc) { set(s.copy(disc = it)) }
     if (s.disc) Colors("Color del círculo", s.discColor) { set(s.copy(discColor = it)) }
 }
