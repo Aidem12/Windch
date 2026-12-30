@@ -172,7 +172,7 @@ fun BackRow(label: String, hidden: Boolean = false, onBack: () -> Unit) {
             .padding(end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.ChevronLeft, contentDescription = "Atrás", tint = Palette.Accent,
+        Icon(Icons.ChevronLeft, contentDescription = tr("Atrás", "Back"), tint = Palette.Accent,
             modifier = Modifier.size(30.dp).graphicsLayer {
                 alpha = chevron.value.coerceIn(0f, 1f)
                 translationX = (1f - chevron.value) * 14.dp.toPx() - lean * 5.dp.toPx()

@@ -320,7 +320,7 @@ class Painter(private val photos: (String) -> Bitmap?) {
         val point = if (part == Part.Distance) pointWidth(dw) - dw else 0
         val lw = lead?.width ?: 0
         val typical = lw + about.usual * dw + (if (part == Part.Distance) dw + point else 0) + (after?.width ?: 0)
-        val look = when { part == Part.Seconds -> Look.None; s.look == Look.Ring && part != Part.Battery && part != Part.Steps || s.look == Look.Cell && part != Part.Battery || s.look == Look.Night && part != Part.Weather -> Look.Icon; else -> s.look }
+        val look = when { part == Part.Seconds -> Look.None; s.look == Look.Ring && part != Part.Battery && part != Part.Steps || s.look == Look.Cell && part != Part.Battery || s.look == Look.Night && part != Part.Weather || s.look == Look.Corner && part !in leveled -> Look.Icon; else -> s.look }
         val r = ringRadius(s, part)
         val icons = when (look) {
             Look.None -> emptyList()
@@ -328,6 +328,7 @@ class Painter(private val photos: (String) -> Bitmap?) {
                 else cached(listOf("icon", part, s.size, s.iconSize, s.iconColor)) { listOf(icon(part, (s.size * .95f * s.iconSize).roundToInt(), s.iconColor)) }
             Look.Night -> cached(listOf("night", s.size, s.iconSize, s.iconColor)) { Vault.skies((s.size * 2.1f * s.iconSize).roundToInt(), s.iconColor) }
             Look.Cell -> cached(listOf("cell", s.size, s.iconColor)) { (0..10).map { cell((s.size * 1.35f).roundToInt(), it / 10f, s.iconColor) } }
+            Look.Corner -> { val west = s.x < FACE_W / 2; val north = s.y < FACE_H / 2; cached(listOf("corner", west, north, s.size, s.iconColor)) { (0..10).map { corner(s.size, west, north, it / 10f, s.iconColor) } } }
             Look.Ring -> cached(listOf("ring", r, s.iconColor)) { (0..10).map { ring(r, it / 10f, s.iconColor) } }
         }
         val iw = icons.firstOrNull()?.width ?: 0; val ih = icons.firstOrNull()?.height ?: 0
@@ -336,7 +337,7 @@ class Painter(private val photos: (String) -> Bitmap?) {
             val (ix, iy) = inside(x, y, iw, ih)
             on += if (icons.size == 1) Element.Still(ix, iy, icons[0])
                 else if (look == Look.Night) Element.Choice(ix, iy, Source.HOURS, icons, Vault.hours).also { night = Element.Choice(ix, iy, Source.HALF, cached(listOf("blinds", iw)) { Vault.blinds(iw) }) }
-                else Element.Choice(ix, iy, if (part == Part.Weather) Source.SKY else if (part == Part.Steps) Source.GOAL else Source.BATTERY, icons, if (part == Part.Weather) icons.indices.toList() else icons.indices.map { it * 10 })
+                else Element.Choice(ix, iy, if (part == Part.Weather) Source.SKY else if (part == Part.Steps || part == Part.Goal) Source.GOAL else if (part == Part.Kcal || part == Part.Burn) Source.BURN else Source.BATTERY, icons, if (part == Part.Weather) icons.indices.toList() else icons.indices.map { it * 10 })
             night?.let { on += it }
         }
         /** With its middle at x, or starting there. The seconds always have two digits, and the distance is held by its end: that is how the watch is known to take them. */
@@ -351,6 +352,15 @@ class Painter(private val photos: (String) -> Bitmap?) {
         rows[part] = if (look == Look.None) mapOf(Row.Number to s.y) else mapOf(Row.Icon to s.y, Row.Number to s.y)
         when {
             look == Look.Ring -> { icon(s.x - iw / 2, s.y - ih / 2); number(s.x, s.y - dh / 2, true); box = Rect(s.x - iw / 2, s.y - ih / 2, s.x + iw / 2, s.y + ih / 2) }
+            look == Look.Corner -> {
+                icon(s.x - iw / 2, s.y - ih / 2)
+                // In the hollow of the line, a little away from the corner.
+                val cx = s.x + (if (s.x < FACE_W / 2) iw else -iw) / 12; val cy = s.y + (if (s.y < FACE_H / 2) ih else -ih) / 12
+                if (s.bare) { val b = cached(listOf("icon", part, s.size, s.iconSize, s.iconColor)) { listOf(icon(part, (s.size * .95f * s.iconSize).roundToInt(), s.iconColor)) }[0]
+                    inside(cx - b.width / 2, cy - b.height / 2, b.width, b.height).let { (bx, by) -> on += Element.Still(bx, by, b) } }
+                else number(cx, cy - dh / 2, true)
+                box = Rect(s.x - iw / 2, s.y - ih / 2, s.x + iw / 2, s.y + ih / 2); rows[part] = mapOf(Row.Number to cy)
+            }
             look == Look.None -> { number(s.x, s.y - dh / 2, true); box = Rect(s.x - typical / 2, s.y - dh / 2, s.x + typical / 2, s.y + dh / 2) }
             s.beside -> {
                 val x = s.x - iw / 2; val text = x + iw + max(4, s.size / 4)
@@ -402,6 +412,9 @@ class Painter(private val photos: (String) -> Bitmap?) {
     private val cache = object : LinkedHashMap<Any, List<Bitmap>>(32, .75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<Any, List<Bitmap>>) = size > 130
     }
+
+    /** What was drawn may have words in another language. */
+    fun forget() = cache.clear()
 
     private fun cached(key: Any, make: () -> List<Bitmap>) = cache.getOrPut(key, make)
 
@@ -645,11 +658,30 @@ class Painter(private val photos: (String) -> Bitmap?) {
         }
     }
 
+    /** A line bent around a corner of the screen, filled from its lower end: with the size of the ones in the watch's own faces when the numbers are of 24. */
+    private fun corner(size: Int, west: Boolean, north: Boolean, level: Float, color: Int): Bitmap {
+        val (w, h) = cornerSize(size); val s = cornerWidth(w); val k = s / 2; val r = cornerBend(w)
+        return picture(w, h) { c ->
+            // Drawn for the upper left corner, from the end of the upright part, and turned over for the others.
+            if (!west) c.scale(-1f, 1f, w / 2f, 0f)
+            if (!north) c.scale(1f, -1f, 0f, h / 2f)
+            val line = Path().apply { moveTo(k, h - k); lineTo(k, k + r); arcTo(RectF(k, k, k + 2 * r, k + 2 * r), 180f, 90f); lineTo(w - k, k) }
+            val p = fill(color).apply { style = Paint.Style.STROKE; strokeWidth = s; strokeCap = Paint.Cap.ROUND }
+            c.drawPath(line, Paint(p).apply { alpha = 64 })
+            if (level > 0f) { val m = PathMeasure(line, false); val part = Path()
+                if (north) m.getSegment(0f, m.length * level, part, true) else m.getSegment(m.length * (1 - level), m.length, part, true)
+                c.drawPath(part, p) }
+        }
+    }
+
     companion object {
+        fun cornerWidth(w: Int) = max(4f, w * .11f)
+        fun cornerBend(w: Int) = w * .6f
+        fun cornerSize(size: Int) = (size * 4.25f).roundToInt() to (size * 5.5f).roundToInt()
         /** The watch's own faces have up to 24 things on them. */
         private const val MOST = 24
-        val MONTHS = listOf("ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC")
-        val DAYS = listOf("LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO")
+        val MONTHS get() = listOf(tr("ENE", "JAN"), "FEB", "MAR", tr("ABR", "APR"), "MAY", "JUN", "JUL", tr("AGO", "AUG"), "SEP", "OCT", "NOV", tr("DIC", "DEC"))
+        val DAYS get() = listOf(tr("LUNES", "MONDAY"), tr("MARTES", "TUESDAY"), tr("MIÉRCOLES", "WEDNESDAY"), tr("JUEVES", "THURSDAY"), tr("VIERNES", "FRIDAY"), tr("SÁBADO", "SATURDAY"), tr("DOMINGO", "SUNDAY"))
 
         val ICONS = mapOf(
             Part.Kcal to "M12,2C13,6 18,8.5 18,14A6,6 0 0 1 6,14C6,11.500 7.200,10 8.500,8.800C8.700,11 9.500,12 10.500,12C12.500,9 10.500,6 12,2Z",

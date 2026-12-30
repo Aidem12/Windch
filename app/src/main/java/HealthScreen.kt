@@ -62,20 +62,20 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.max
 
-private val Spanish = Locale("es", "MX")
+private val Local get() = if (Language.english) Locale.ENGLISH else Locale("es", "MX")
 private val Move = Color(0xFF30D158)
 private val Pulse = Palette.Accent
 private val Air = Color(0xFF64D2FF)
 private val Deep = Color(0xFF5E5CE6)
 private val Light = Color(0xFF9E9BFF)
 
-private fun number(n: Int) = NumberFormat.getIntegerInstance(Spanish).format(n)
+private fun number(n: Int) = NumberFormat.getIntegerInstance(Local).format(n)
 private fun clock(minute: Int) = "%d:%02d".format(minute / 60 % 24, minute % 60)
 private fun span(minutes: Int) = if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
 private fun title(d: LocalDate) = when (d) {
-    LocalDate.now() -> "Hoy"
-    LocalDate.now().minusDays(1) -> "Ayer"
-    else -> d.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Spanish)).replaceFirstChar { it.uppercase() }
+    LocalDate.now() -> tr("Hoy", "Today")
+    LocalDate.now().minusDays(1) -> tr("Ayer", "Yesterday")
+    else -> d.format(DateTimeFormatter.ofPattern(tr("EEEE d 'de' MMMM", "EEEE, MMMM d"), Local)).replaceFirstChar { it.uppercase() }
 }
 
 /** A gray box with a title; the page is made of these. */
@@ -101,20 +101,20 @@ fun TieCard(index: Int) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Watch, null, tint = if (tie == Tie.On) Move else Palette.Sub, modifier = Modifier.size(30.dp))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(when (tie) { Tie.On -> "Conectado"; Tie.Connecting -> "Conectando…"; is Tie.Waiting -> "Sin conexión"; Tie.Off -> "Desconectado" }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(when (tie) { Tie.On -> tr("Conectado", "Connected"); Tie.Connecting -> tr("Conectando…", "Connecting…"); is Tie.Waiting -> tr("Sin conexión", "No connection"); Tie.Off -> tr("Desconectado", "Disconnected") }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Text(when {
-                    Live.synced == 0L -> "Todavía sin datos del reloj"
-                    ago < 1 -> "Datos de ahora mismo"
-                    ago < 60 -> "Datos de hace $ago min"
-                    ago < 1440 -> "Datos de hace ${ago / 60} h"
-                    else -> "Datos de hace ${ago / 1440} ${if (ago < 2880) "día" else "días"}"
+                    Live.synced == 0L -> tr("Todavía sin datos del reloj", "No watch data yet")
+                    ago < 1 -> tr("Datos de ahora mismo", "Data is current")
+                    ago < 60 -> tr("Datos de hace $ago min", "Data from $ago min ago")
+                    ago < 1440 -> tr("Datos de hace ${ago / 60} h", "Data from ${ago / 60} h ago")
+                    else -> tr("Datos de hace ${ago / 1440} ${if (ago < 2880) "día" else "días"}", "Data from ${ago / 1440} ${if (ago < 2880) "day" else "days"} ago")
                 }, color = Palette.Sub, fontSize = 14.sp)
             }
             Live.battery?.let { Text("$it %", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (it <= 15) Pulse else Color.White) }
         }
-        Toggle("Mantener la conexión", Live.enabled) { Live.turn(it) }
-        if (!Live.enabled && tie !is Tie.Waiting) Text((if (BuildConfig.NOTICES) "Para recibir tus datos y mandar avisos sin abrir la app." else "Para recibir tus datos sin abrir la app.") + " El reloj solo habla con una app a la vez, así que mientras esté activo HONOR Health no podrá sincronizar.", color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
-        Gps.lack?.let { Text("El reloj pidió tu posición para un ejercicio y " + (if (it == Gps.Lack.Off) "la ubicación del teléfono está apagada." else "la app no tiene permiso. Dáselo en Reloj › Deporte al aire libre."), color = Color(0xFFFFD60A), fontSize = 14.sp, lineHeight = 20.sp) }
+        Toggle(tr("Mantener la conexión", "Keep connection"), Live.enabled) { Live.turn(it) }
+        if (!Live.enabled && tie !is Tie.Waiting) Text((if (BuildConfig.NOTICES) tr("Para recibir tus datos y mandar avisos sin abrir la app.", "To receive your data and send notices without opening the app.") else tr("Para recibir tus datos sin abrir la app.", "To receive your data without opening the app.")) + tr(" El reloj solo habla con una app a la vez, así que mientras esté activo HONOR Health no podrá sincronizar.", " The watch only talks to one app at a time, so while this is active HONOR Health won't be able to sync."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
+        Gps.lack?.let { Text(tr("El reloj pidió tu posición para un ejercicio y ", "The watch requested your location for a workout and ") + (if (it == Gps.Lack.Off) tr("la ubicación del teléfono está apagada.", "the phone's location is turned off.") else tr("la app no tiene permiso. Dáselo en Reloj › Deporte al aire libre.", "the app doesn't have permission. Grant it in Watch > Outdoor sport.")), color = Color(0xFFFFD60A), fontSize = 14.sp, lineHeight = 20.sp) }
         if (tie is Tie.Waiting) Trouble(tie.reason, tie.need, onRetry = Live::refresh)
     }
 }
@@ -131,29 +131,29 @@ fun HealthScreen() {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp).enter(0), verticalAlignment = Alignment.CenterVertically) {
-            Text("Salud", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            Pill("Actualizar", Icons.Refresh, busy = busy) { Live.refresh() }
+            Text(tr("Salud", "Health"), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            Pill(tr("Actualizar", "Refresh"), Icons.Refresh, busy = busy) { Live.refresh() }
         }
         TieCard(1)
         Row(Modifier.fillMaxWidth().enter(2), verticalAlignment = Alignment.CenterVertically) {
-            IconTap(Icons.ChevronLeft, "Día anterior", tint = Palette.Accent) { date = date.minusDays(1) }
+            IconTap(Icons.ChevronLeft, tr("Día anterior", "Previous day"), tint = Palette.Accent) { date = date.minusDays(1) }
             Text(title(date), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f))
             val today = date >= LocalDate.now()
-            IconTap(Icons.ChevronRight, "Día siguiente", tint = if (today) Palette.Dim else Palette.Accent) { if (!today) date = date.plusDays(1) }
+            IconTap(Icons.ChevronRight, tr("Día siguiente", "Next day"), tint = if (today) Palette.Dim else Palette.Accent) { if (!today) date = date.plusDays(1) }
         }
         day?.let { d ->
             Steps(d)
             if (d.pulse.isNotEmpty()) PulsePanel(d)
             if (d.sleep.isNotEmpty()) SleepPanel(d)
-            if (d.oxygen.isNotEmpty()) Panel("Oxígeno en sangre", Icons.Drop, Air, 6) {
+            if (d.oxygen.isNotEmpty()) Panel(tr("Oxígeno en sangre", "Blood oxygen"), Icons.Drop, Air, 6) {
                 val v = d.oxygen.map { it.second }
-                Big("${d.oxygen.last().second}", "%"); Text("Última medida a las ${clock(d.oxygen.last().first)} · entre ${v.min()} y ${v.max()} %", color = Palette.Sub, fontSize = 14.sp)
+                Big("${d.oxygen.last().second}", "%"); Text(tr("Última medida a las ${clock(d.oxygen.last().first)} · entre ${v.min()} y ${v.max()} %", "Last reading at ${clock(d.oxygen.last().first)} · between ${v.min()} and ${v.max()} %"), color = Palette.Sub, fontSize = 14.sp)
             }
-            if (d.pulse.isEmpty() && d.sleep.isEmpty() && d.totals.steps == 0) Note(if (Live.synced == 0L) "Toca «Actualizar» para traer los datos del reloj." else "No hay nada guardado de este día. El pulso, el oxígeno y el sueño aparecen cuando el reloj los mide en tu muñeca.")
+            if (d.pulse.isEmpty() && d.sleep.isEmpty() && d.totals.steps == 0) Note(if (Live.synced == 0L) tr("Toca «Actualizar» para traer los datos del reloj.", "Tap \"Refresh\" to get watch data.") else tr("No hay nada guardado de este día. El pulso, el oxígeno y el sueño aparecen cuando el reloj los mide en tu muñeca.", "Nothing recorded for this day. Heart rate, oxygen, and sleep appear when the watch measures them on your wrist."))
         }
         Watchful()
         Sports(workouts)
-        if (week.any { it.second > 0 }) Panel("Últimos 7 días", null, Palette.Sub, 7) {
+        if (week.any { it.second > 0 }) Panel(tr("Últimos 7 días", "Last 7 days"), null, Palette.Sub, 7) {
             Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val top = max(Setup.goal, week.maxOf { it.second }).toFloat()
                 for ((d, n) in week) Column(Modifier.weight(1f).pressable(scale = .94f) { date = d }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -161,7 +161,7 @@ fun HealthScreen() {
                         Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(7.dp)).background(Palette.Fill))
                         Box(Modifier.fillMaxWidth().height((90 * n / top).dp).clip(RoundedCornerShape(7.dp)).background(if (d == date) Move else Move.copy(alpha = .5f)))
                     }
-                    Text(d.format(DateTimeFormatter.ofPattern("EEEEE", Spanish)).uppercase(), fontSize = 13.sp, color = if (d == date) Color.White else Palette.Sub, modifier = Modifier.padding(top = 6.dp))
+                    Text(d.format(DateTimeFormatter.ofPattern("EEEEE", Local)).uppercase(), fontSize = 13.sp, color = if (d == date) Color.White else Palette.Sub, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
@@ -170,42 +170,42 @@ fun HealthScreen() {
 
 /** Says when the pulse or the oxygen are not what they use to be. */
 @Composable
-private fun Watchful() = Panel("Alertas", Icons.Bell, Color(0xFFFFD60A), 6) {
+private fun Watchful() = Panel(tr("Alertas", "Alerts"), Icons.Bell, Color(0xFFFFD60A), 6) {
     val context = LocalContext.current
     var may by remember { mutableStateOf(Guard.mayTell(context)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { may = it }
     val u = Guard.usual
     Column(Modifier.padding(top = 12.dp).animateContentSize(tween(250)), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Toggle("Avisarme si algo se sale de lo normal", Guard.on) { Guard.turn(it); if (it && !may && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        Toggle(tr("Avisarme si algo se sale de lo normal", "Alert me if something is out of the ordinary"), Guard.on) { Guard.turn(it); if (it && !may && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
         val text = @Composable { t: String -> Text(t, color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp) }
-        if (u.learned) text("Tu pulso en reposo suele ser de ${u.pulse} ppm. Avisa si pasa varios minutos por encima de ${u.high} o por debajo de ${u.low} sin que te muevas, o si el oxígeno baja de ${Usual.AIR} %.")
-        else text("Aprendiendo lo que es normal en ti: ${Guard.days.coerceAtMost(Usual.DAYS)} de ${Usual.DAYS} días con pulso en reposo. Mientras tanto usa límites generales: ${u.low} y ${u.high} ppm, y ${Usual.AIR} % de oxígeno.")
+        if (u.learned) text(tr("Tu pulso en reposo suele ser de ${u.pulse} ppm. Avisa si pasa varios minutos por encima de ${u.high} o por debajo de ${u.low} sin que te muevas, o si el oxígeno baja de ${Usual.AIR} %.", "Your resting heart rate is usually ${u.pulse} bpm. Alerts if it stays above ${u.high} or below ${u.low} for several minutes without movement, or if oxygen drops below ${Usual.AIR}%."))
+        else text(tr("Aprendiendo lo que es normal en ti: ${Guard.days.coerceAtMost(Usual.DAYS)} de ${Usual.DAYS} días con pulso en reposo. Mientras tanto usa límites generales: ${u.low} y ${u.high} ppm, y ${Usual.AIR} % de oxígeno.", "Learning your baseline: ${Guard.days.coerceAtMost(Usual.DAYS)} of ${Usual.DAYS} days of resting heart rate. Meanwhile using general limits: ${u.low} and ${u.high} bpm, and ${Usual.AIR}% oxygen."))
         if (Guard.on) {
-            if (Live.refused == Setup.News.Alerts) text("El reloj no aceptó los límites: avisará solo el teléfono, cada vez que reciba datos.")
-            else text("El reloj vigila por su cuenta (pulso de ${u.watchLow} a ${u.watchHigh}) y el teléfono lo repasa cada 10 minutos con la conexión activada.")
-            if (!may) text("El teléfono no tiene permiso para mostrar notificaciones: las alertas solo saldrán en el reloj.")
-            Pill("Probar una alerta", null, Modifier.fillMaxWidth()) { Guard.test() }
+            if (Live.refused == Setup.News.Alerts) text(tr("El reloj no aceptó los límites: avisará solo el teléfono, cada vez que reciba datos.", "The watch didn't accept the limits: only the phone will alert, each time it receives data."))
+            else text(tr("El reloj vigila por su cuenta (pulso de ${u.watchLow} a ${u.watchHigh}) y el teléfono lo repasa cada 10 minutos con la conexión activada.", "The watch monitors on its own (heart rate ${u.watchLow} to ${u.watchHigh}) and the phone rechecks every 10 minutes with the connection enabled."))
+            if (!may) text(tr("El teléfono no tiene permiso para mostrar notificaciones: las alertas solo saldrán en el reloj.", "The phone doesn't have notification permission: alerts will only appear on the watch."))
+            Pill(tr("Probar una alerta", "Test an alert"), null, Modifier.fillMaxWidth()) { Guard.test() }
         }
-        text("No es un aparato médico: puede fallar o no avisar. Ante una urgencia, llama al 911.")
+        text(tr("No es un aparato médico: puede fallar o no avisar. Ante una urgencia, llama al 911.", "This is not a medical device: it may fail or not alert. In an emergency, call your local emergency number."))
     }
 }
 
 /** The latest workouts; the rest, when asked for. */
 @Composable
-private fun Sports(all: List<Workout>) = Panel("Deportes", Icons.Run, Move, 7) {
-    if (all.isEmpty()) { Text("Los ejercicios que grabes con el reloj aparecerán aquí.", color = Palette.Sub, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)); return@Panel }
+private fun Sports(all: List<Workout>) = Panel(tr("Deportes", "Sports"), Icons.Run, Move, 7) {
+    if (all.isEmpty()) { Text(tr("Los ejercicios que grabes con el reloj aparecerán aquí.", "Workouts recorded with the watch will appear here."), color = Palette.Sub, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp)); return@Panel }
     var more by remember { mutableStateOf(false) }
     for (w in if (more) all else all.take(3)) Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
         val at = java.time.Instant.ofEpochSecond(w.start).atZone(java.time.ZoneId.systemDefault())
         Row { Text(w.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); Text("${title(at.toLocalDate())}, ${clock(at.hour * 60 + at.minute)}", color = Palette.Sub, fontSize = 14.sp) }
         Text(listOfNotNull(if (w.seconds < 60) "${w.seconds} s" else span(w.seconds / 60), if (w.meters > 0) distance(w.meters) else null, if (w.kcal > 0) "${number(w.kcal)} kcal" else null,
-            if (w.steps > 0) "${number(w.steps)} pasos" else null, if (w.pace > 0) "%d:%02d min/km".format(w.pace / 60, w.pace % 60) else null, if (w.pulse > 0) "pulso ${w.pulse}, máximo ${w.top}" else null).joinToString(" · "),
+            if (w.steps > 0) tr("${number(w.steps)} pasos", "${number(w.steps)} steps") else null, if (w.pace > 0) "%d:%02d min/km".format(w.pace / 60, w.pace % 60) else null, if (w.pulse > 0) tr("pulso ${w.pulse}, máximo ${w.top}", "heart rate ${w.pulse}, max ${w.top}") else null).joinToString(" · "),
             fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 3.dp))
     }
-    if (all.size > 3) Pill(if (more) "Ver menos" else "Ver los ${all.size}", null, Modifier.padding(top = 14.dp).fillMaxWidth()) { more = !more }
+    if (all.size > 3) Pill(if (more) tr("Ver menos", "Show less") else tr("Ver los ${all.size}", "Show all ${all.size}"), null, Modifier.padding(top = 14.dp).fillMaxWidth()) { more = !more }
 }
 
-private fun distance(meters: Int) = if (meters < 1000) "$meters m" else String.format(Spanish, "%.2f km", meters / 1000f)
+private fun distance(meters: Int) = if (meters < 1000) "$meters m" else String.format(Local, "%.2f km", meters / 1000f)
 
 @Composable
 private fun Big(value: String, unit: String) = Row(Modifier.padding(top = 6.dp)) {
@@ -214,7 +214,7 @@ private fun Big(value: String, unit: String) = Row(Modifier.padding(top = 6.dp))
 }
 
 @Composable
-private fun Steps(d: DayLog) = Panel("Actividad", Icons.Steps, Move, 3) {
+private fun Steps(d: DayLog) = Panel(tr("Actividad", "Activity"), Icons.Steps, Move, 3) {
     val t = d.totals
     val done by animateFloatAsState((t.steps / Setup.goal.toFloat()).coerceAtMost(1f), tween(900, easing = EaseOut), label = "goal")
     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +225,7 @@ private fun Steps(d: DayLog) = Panel("Actividad", Icons.Steps, Move, 3) {
         }
         Column(Modifier.padding(start = 18.dp)) {
             AnimatedContent(t.steps, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) }, label = "steps") { Text(number(it), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold) }
-            Text("pasos de ${number(Setup.goal)}", color = Palette.Sub, fontSize = 14.sp)
+            Text(tr("pasos de ${number(Setup.goal)}", "steps of ${number(Setup.goal)}"), color = Palette.Sub, fontSize = 14.sp)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(distance(t.meters), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Text("${number(t.kcal)} kcal", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -248,9 +248,9 @@ private fun Steps(d: DayLog) = Panel("Actividad", Icons.Steps, Move, 3) {
 private fun Hours() = Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) { for (h in listOf("0:00", "6:00", "12:00", "18:00", "24:00")) Text(h, color = Palette.Dim, fontSize = 12.sp) }
 
 @Composable
-private fun PulsePanel(d: DayLog) = Panel("Pulso", Icons.Heart, Pulse, 4) {
+private fun PulsePanel(d: DayLog) = Panel(tr("Pulso", "Heart rate"), Icons.Heart, Pulse, 4) {
     val v = d.pulse.map { it.second }
-    Big("${v.last()}", "ppm"); Text("A las ${clock(d.pulse.last().first)} · entre ${v.min()} y ${v.max()}", color = Palette.Sub, fontSize = 14.sp)
+    Big("${v.last()}", tr("ppm", "bpm")); Text(tr("A las ${clock(d.pulse.last().first)} · entre ${v.min()} y ${v.max()}", "At ${clock(d.pulse.last().first)} · between ${v.min()} and ${v.max()}"), color = Palette.Sub, fontSize = 14.sp)
     Canvas(Modifier.padding(top = 14.dp).fillMaxWidth().height(90.dp)) {
         val low = v.min() - 5f; val high = max(v.max() + 5f, low + 30f)
         fun x(m: Int) = size.width * m / 1440f
@@ -269,12 +269,12 @@ private fun PulsePanel(d: DayLog) = Panel("Pulso", Icons.Heart, Pulse, 4) {
 }
 
 @Composable
-private fun SleepPanel(d: DayLog) = Panel("Sueño", Icons.Moon, Light, 5) {
+private fun SleepPanel(d: DayLog) = Panel(tr("Sueño", "Sleep"), Icons.Moon, Light, 5) {
     val from = d.sleep.first().start; val to = d.sleep.maxOf { it.end }
     val deep = d.sleep.filter { it.type == 7 }.sumOf { it.minutes }; val light = d.sleep.filter { it.type == 6 }.sumOf { it.minutes }
     fun at(s: Long) = java.time.Instant.ofEpochSecond(s).atZone(java.time.ZoneId.systemDefault()).let { clock(it.hour * 60 + it.minute) }
     Text(span(deep + light), fontSize = 28.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-    Text("De ${at(from)} a ${at(to)}", color = Palette.Sub, fontSize = 14.sp)
+    Text(tr("De ${at(from)} a ${at(to)}", "From ${at(from)} to ${at(to)}"), color = Palette.Sub, fontSize = 14.sp)
     Canvas(Modifier.padding(top = 14.dp).fillMaxWidth().height(56.dp)) {
         val all = max(1f, (to - from).toFloat())
         for (s in d.sleep) {
@@ -283,7 +283,7 @@ private fun SleepPanel(d: DayLog) = Panel("Sueño", Icons.Moon, Light, 5) {
         }
     }
     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        for ((c, t) in listOf(Deep to "Profundo ${span(deep)}", Light to "Ligero ${span(light)}")) Row(verticalAlignment = Alignment.CenterVertically) {
+        for ((c, t) in listOf(Deep to tr("Profundo ${span(deep)}", "Deep ${span(deep)}"), Light to tr("Ligero ${span(light)}", "Light ${span(light)}"))) Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(9.dp).clip(CircleShape).background(c)); Text(t, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
         }
     }

@@ -16,9 +16,11 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /** Backgrounds the app draws. The ones with a front have something the time can hide behind. */
-enum class Pattern(val label: String, val front: Boolean = false) {
-    Hills("Montañas", true), Waves("Olas", true), Grid("Retro", true), City("Ciudad", true),
-    Aurora("Aurora"), Rays("Rayos"), Rings("Aros"), Arcs("Arcos"), Blocks("Bloques"), Stars("Estrellas"), Topo("Relieve"), Halftone("Trama"), Stripes("Franjas"),
+enum class Pattern(private val words: Two, val front: Boolean = false) {
+    Hills(Two("Montañas", "Hills"), true), Waves(Two("Olas", "Waves"), true), Grid(Two("Retro"), true), City(Two("Ciudad", "City"), true),
+    Aurora(Two("Aurora")), Rays(Two("Rayos", "Rays")), Rings(Two("Aros", "Rings")), Arcs(Two("Arcos", "Arcs")), Blocks(Two("Bloques", "Blocks")), Stars(Two("Estrellas", "Stars")), Topo(Two("Relieve", "Topo")), Halftone(Two("Trama", "Halftone")), Stripes(Two("Franjas", "Stripes")),;
+
+    val label get() = words.now
 }
 
 /** Color is the back, color2 what is drawn on it and color3 its other tone. `scale` makes the drawing bigger or smaller. */

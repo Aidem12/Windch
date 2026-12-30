@@ -3,9 +3,12 @@ package io.github.aidem12.caratulas
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** The arrangements of the first designs, to put on any face. */
 val layouts: List<Face> by lazy { starters().take(6) }
@@ -61,28 +64,54 @@ private fun light(c: Int): Double {
     return .2126 * f(Color.red(c)) + .7152 * f(Color.green(c)) + .0722 * f(Color.blue(c))
 }
 
+/**
+ * What a part really covers: its box, but for a line around a corner, which is mostly hollow. Of that one, the line in small pieces
+ * and, last, more or less where its number or its icon goes.
+ */
+private fun Painter.Drawn.solid(p: Part, box: Rect): List<Rect> {
+    val s = if (p in leveled) face.stat(p) else return listOf(box)
+    if (s.look != Look.Corner || s.disc) return listOf(box)
+    val (w, h) = Painter.cornerSize(s.size); val thick = Painter.cornerWidth(w); val k = thick / 2; val r = Painter.cornerBend(w)
+    val west = s.x < FACE_W / 2; val north = s.y < FACE_H / 2; val left = s.x - w / 2; val top = s.y - h / 2
+    fun piece(x: Float, y: Float): Rect {
+        val cx = left + if (west) x else w - x; val cy = top + if (north) y else h - y
+        // The line has no empty margin, and what is compared takes one of 3 for granted.
+        return Rect((cx - k).roundToInt() - 3, (cy - k).roundToInt() - 3, (cx + k).roundToInt() + 3, (cy + k).roundToInt() + 3)
+    }
+    val out = ArrayList<Rect>()
+    var y = h - k; while (y > k + r) { out += piece(k, y); y -= k }
+    for (i in 0..12) { val a = Math.PI / 2 * i / 12; out += piece(k + r - r * cos(a).toFloat(), k + r - r * sin(a).toFloat()) }
+    var x = k + r; while (x < w - k) { out += piece(x, k); x += k }
+    val cx = s.x + (if (west) w else -w) / 12; val cy = s.y + (if (north) h else -h) / 12
+    val iw = (s.size * if (s.bare) .95f * s.iconSize else if (p == Part.Steps) 3.2f else 2.2f).roundToInt(); val ih = (s.size * if (s.bare) .95f * s.iconSize else .8f).roundToInt()
+    return out + Rect(cx - iw / 2, cy - ih / 2, cx + iw / 2, cy + ih / 2)
+}
+
 /** What would look wrong on the watch, the worst first: text that can't be told from the background, parts on top of others or cut by a corner. */
 fun Painter.Drawn.problem(): String? {
-    fun colors(p: Part) = when (p) { Part.Time -> listOf(face.time.color, face.time.color2); Part.Day -> listOf(face.day.color); else -> listOf(face.stat(p).color) }
-    val parts = bounds.entries.sortedBy { it.key }
-    for ((p, r) in parts) {
+    fun colors(p: Part) = when (p) { Part.Time -> listOf(face.time.color, face.time.color2); Part.Day -> listOf(face.day.color); else -> face.stat(p).let { listOf(if (it.look == Look.Corner && it.bare && p in leveled) it.iconColor else it.color) } }
+    val parts = bounds.entries.sortedBy { it.key }.map { it.key to solid(it.key, it.value) }
+    for ((p, all0) in parts) {
         if (p == Part.Time && face.background.inverts) continue
+        val r = all0.last()
         var all = 0.0; var n = 0
         for (y in max(0, r.top) until min(FACE_H, r.bottom) step 5) for (x in max(0, r.left) until min(FACE_W, r.right) step 5) { all += light(background.getPixel(x, y)); n++ }
         val behind = if (n == 0) 0.0 else all / n
-        if (colors(p).any { val c = light(it); (max(c, behind) + .05) / (min(c, behind) + .05) < 1.9 }) return "${p.article} casi no se distingue${if (p.many) "n" else ""} del fondo"
+        if (colors(p).any { val c = light(it); (max(c, behind) + .05) / (min(c, behind) + .05) < 1.9 }) return tr("${p.article} casi no se distingue${if (p.many) "n" else ""} del fondo", "${p.article} ${if (p.many) "are" else "is"} hard to see against the background")
     }
     for (i in parts.indices) for (j in i + 1 until parts.size) {
-        val a = Rect(parts[i].value).apply { inset(3, 3) }
-        if (a.intersect(Rect(parts[j].value).apply { inset(3, 3) })) return "${parts[j].key.article} se encima${if (parts[j].key.many) "n" else ""} con ${parts[i].key.article.replaceFirstChar { it.lowercase() }}"
+        val (p, a) = parts[i]; val (q, b) = parts[j]
+        // Without a small margin, which the pictures have empty.
+        if (a.any { m -> b.any { n -> Rect.intersects(Rect(m).apply { inset(3, 3) }, Rect(n).apply { inset(3, 3) }) } })
+            return tr("${q.article} se encima${if (q.many) "n" else ""} con ${p.article.replaceFirstChar { it.lowercase() }}", "${q.article} ${if (q.many) "overlap" else "overlaps"} ${if (p == Part.Half) p.article else p.article.replaceFirstChar { it.lowercase() }}")
     }
     val round = FACE_W * .236f
-    for ((p, r) in parts) {
-        val out = listOf(r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom).any { (x, y) ->
+    for ((p, pieces) in parts) {
+        val out = pieces.flatMap { r -> listOf(r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom) }.any { (x, y) ->
             val dx = max(round - x, x - (FACE_W - round)); val dy = max(round - y, y - (FACE_H - round))
             dx > 0 && dy > 0 && hypot(dx, dy) > round + 6
         }
-        if (out) return "${p.article} se corta${if (p.many) "n" else ""} en la esquina"
+        if (out) return tr("${p.article} se corta${if (p.many) "n" else ""} en la esquina", "${p.article} ${if (p.many) "are" else "is"} cut off at the corner")
     }
     return null
 }

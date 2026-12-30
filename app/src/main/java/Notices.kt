@@ -107,7 +107,7 @@ class NoticeListener : NotificationListenerService() {
         if (phone && handsFree) return
         val who = Notice.trim(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE), 40)
         if (told.put(sbn.key, who) == who) return
-        Live.tell(Notice(sbn.packageName, who.ifEmpty { "Llamada" }, "Llamada entrante", Kind.Message))
+        Live.tell(Notice(sbn.packageName, who.ifEmpty { tr("Llamada", "Call") }, tr("Llamada entrante", "Incoming call"), Kind.Message))
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) { told.remove(sbn.key) }

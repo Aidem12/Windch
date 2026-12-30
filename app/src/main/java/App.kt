@@ -23,7 +23,7 @@ import java.util.UUID
 import kotlin.math.max
 
 class CaratulasApp : Application() {
-    override fun onCreate() { super.onCreate(); Health.open(this); NoticeRules.open(this); Setup.open(this); Guard.open(this); Sky.open(this); Music.open(this); Live.open(this); Studio.open(this) }
+    override fun onCreate() { super.onCreate(); Language.open(this); Health.open(this); NoticeRules.open(this); Setup.open(this); Guard.open(this); Sky.open(this); Music.open(this); Live.open(this); Studio.open(this) }
 }
 
 /** The faces on the phone and how they are drawn. */
@@ -66,6 +66,14 @@ object Studio {
 
     private fun redraw(f: Face) = scope.launch { pictures[f.id] = withContext(drawing) { painter.draw(f).paint().asImageBitmap() } }
 
+    /** After a change of language: the names of the app's own faces, and the days and months drawn on all of them. */
+    fun translated(before: List<Face>) {
+        val now = faces.toList().renamed(before)
+        for ((i, f) in now.withIndex()) if (faces[i] != f) faces[i] = f
+        save()
+        scope.launch { withContext(drawing) { painter.forget() }; for (f in now) redraw(f) }
+    }
+
     /** Adds the face or puts it in place of the one with its id. */
     fun put(f: Face) {
         val i = faces.indexOfFirst { it.id == f.id }
@@ -87,6 +95,12 @@ object Studio {
         folder.listFiles()?.filter { it.name !in used && (it.name == mine || it.name.endsWith(".png")) }?.forEach { it.delete() }
         if (mine !in used) photos.remove(mine)
     }
+
+    /** The app's own faces that were deleted here. */
+    fun gone(): List<Face> = starters().filter { s -> faces.none { it.id == s.id } }
+
+    /** Puts deleted ones back as they came, the first one on top. */
+    fun restore(back: List<Face>) { for (f in back.reversed()) if (faces.none { it.id == f.id }) put(f) }
 
     fun newId(): String = UUID.randomUUID().toString()
 
@@ -160,9 +174,10 @@ object Studio {
 
     private val maker by lazy { FaceFile(context.assets.open("plantilla.bin").use { it.readBytes() }) { Log.i(Watch.TAG, it) } }
 
-    suspend fun file(f: Face): ByteArray = withContext(drawing) {
+    suspend fun file(f: Face, format: Format = Format.Choice2i): ByteArray = withContext(drawing) {
         val drawn = painter.draw(f)
-        maker.build(drawn.art(drawn.paint(Sample())))
+        val art = drawn.art(drawn.paint(Sample()))
+        if (format == Format.X5i) maker.buildX5i(art) else maker.build(art)
     }
 
     /** What the watch would show at this moment (the numbers are made up). */

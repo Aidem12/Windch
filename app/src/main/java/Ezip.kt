@@ -42,7 +42,7 @@ object Ezip {
 
     private fun wrap(w: Int, h: Int, cf: Int, body: ByteArray, stride: Int, bpp: Int, pixels: ByteArray): ByteArray {
         val headSize = if (cf == 1) 12 + 16 * 4 else 12
-        check(decode(body, headSize, stride, h, bpp).contentEquals(pixels)) { "imagen $w×$h mal comprimida" }
+        check(decode(body, headSize, stride, h, bpp).contentEquals(pixels)) { tr("imagen $w×$h mal comprimida", "image $w×$h badly compressed") }
         return Bytes().le32(cf or (w shl 10) or (h shl 21)).le32(0).be32(body.size + 4).put(body).align().done()
     }
 
@@ -274,13 +274,13 @@ object Ezip {
             val inflater = Inflater(true)
             inflater.setInput(bits.done() + ByteArray(8))
             var got = 0
-            while (got < raw.size) { val n = inflater.inflate(raw, got, raw.size - got); if (n <= 0) error("bloque $k incompleto"); got += n }
-            check(inflater.inflate(ByteArray(1)) == 0 && inflater.finished()) { "bloque $k sin final" }
+            while (got < raw.size) { val n = inflater.inflate(raw, got, raw.size - got); if (n <= 0) error(tr("bloque $k incompleto", "block $k is incomplete")); got += n }
+            check(inflater.inflate(ByteArray(1)) == 0 && inflater.finished()) { tr("bloque $k sin final", "block $k has no end") }
             inflater.end()
             sum.update(raw)
             unfilter(raw, r, stride, bpp, out, k * rows * stride)
         }
-        check(be32(b, b.size - 4) == sum.value.toInt()) { "suma de control" }
+        check(be32(b, b.size - 4) == sum.value.toInt()) { tr("suma de control", "checksum") }
         return out
     }
 
@@ -311,10 +311,10 @@ object Ezip {
             var c = 0
             var l = 0
             var s = -1
-            while (s < 0) { c = c or (get(1) shl l); l++; check(l <= 7) { "tabla" }; s = len.indices.firstOrNull { len[it] == l && code[it] == c } ?: -1 }
+            while (s < 0) { c = c or (get(1) shl l); l++; check(l <= 7) { tr("tabla", "table") }; s = len.indices.firstOrNull { len[it] == l && code[it] == c } ?: -1 }
             seen += when (s) { 16 -> 3 + get(2); 17 -> 3 + get(3); 18 -> 11 + get(7); else -> 1 }
         }
-        check(seen == total) { "tabla" }
+        check(seen == total) { tr("tabla", "table") }
         return p
     }
 
@@ -347,6 +347,7 @@ class Bytes {
     fun put(b: ByteArray) = apply { out.write(b, 0, b.size) }
     fun be16(v: Int) = apply { out.write(v ushr 8); out.write(v) }
     fun be32(v: Int) = apply { be16(v ushr 16); be16(v) }
+    fun le16(v: Int) = apply { out.write(v); out.write(v ushr 8) }
     fun le32(v: Int) = apply { for (i in 0..3) out.write(v ushr (8 * i)) }
     fun align() = apply { while (size % 4 != 0) out.write(0) }
     fun done(): ByteArray = out.toByteArray()

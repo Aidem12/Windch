@@ -19,7 +19,7 @@ data class Weather(val place: String, val at: Long, val now: Int, val low: Int, 
     class Hour(val at: Long, val icon: Int, val degrees: Int)
     class Day(val at: Long, val icon: Int, val high: Int, val low: Int, val sunrise: Long, val sunset: Long)
 
-    val says get() = when (icon) { 0 -> "Despejado"; 1 -> "Nubes y claros"; 2 -> "Nublado"; 3 -> "Chubascos"; 4 -> "Tormenta"; 5 -> "Tormenta con granizo"; 7 -> "Lluvia ligera"; 8 -> "Lluvia"; 9 -> "Lluvia fuerte"; 0x0E -> "Nieve ligera"; 0x0F -> "Nieve"; 0x10 -> "Nieve fuerte"; 0x12 -> "Niebla"; 0x13 -> "Lluvia helada"; else -> "" }
+    val says get() = when (icon) { 0 -> tr("Despejado", "Clear"); 1 -> tr("Nubes y claros", "Partly cloudy"); 2 -> tr("Nublado", "Cloudy"); 3 -> tr("Chubascos", "Showers"); 4 -> tr("Tormenta", "Thunderstorm"); 5 -> tr("Tormenta con granizo", "Thunderstorm with hail"); 7 -> tr("Lluvia ligera", "Light rain"); 8 -> tr("Lluvia", "Rain"); 9 -> tr("Lluvia fuerte", "Heavy rain"); 0x0E -> tr("Nieve ligera", "Light snow"); 0x0F -> tr("Nieve", "Snow"); 0x10 -> tr("Nieve fuerte", "Heavy snow"); 0x12 -> tr("Niebla", "Fog"); 0x13 -> tr("Lluvia helada", "Freezing rain"); else -> "" }
 
     companion object {
         /** From the codes of the World Meteorological Organization to the ones of the watch. */
@@ -73,12 +73,12 @@ object Sky {
             val at = "latitude=%.2f&longitude=%.2f".format(java.util.Locale.US, p.latitude, p.longitude)
             Weather.read(p.name, get("https://api.open-meteo.com/v1/forecast?$at&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timeformat=unixtime&timezone=auto&forecast_days=7"))
         } catch (e: Exception) { Log.w(Watch.TAG, "tiempo", e); asked = System.currentTimeMillis() - EVERY_MS + 5 * 60_000; null }
-        withContext(Dispatchers.Main) { if (got != null) { weather = got; trouble = null } else trouble = "No se pudo consultar el tiempo. Se volverá a intentar solo." }
+        withContext(Dispatchers.Main) { if (got != null) { weather = got; trouble = null } else trouble = tr("No se pudo consultar el tiempo. Se volverá a intentar solo.", "Could not check the weather. Will retry automatically.") }
         return got
     }
 
     suspend fun search(text: String): List<Place>? = try {
-        val all = get("https://geocoding-api.open-meteo.com/v1/search?count=8&language=es&name=" + URLEncoder.encode(text.trim(), "UTF-8")).optJSONArray("results")
+        val all = get(tr("https://geocoding-api.open-meteo.com/v1/search?count=8&language=es&name=", "https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&name=") + URLEncoder.encode(text.trim(), "UTF-8")).optJSONArray("results")
         if (all == null) emptyList() else (0 until all.length()).map { all.getJSONObject(it).run { Place(getString("name"), listOf(optString("admin1"), optString("country")).filter { s -> s.isNotEmpty() }.joinToString(", "), getDouble("latitude"), getDouble("longitude")) } }
     } catch (e: Exception) { Log.w(Watch.TAG, "buscar ciudad", e); null }
 

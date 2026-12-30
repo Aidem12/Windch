@@ -90,7 +90,7 @@ class FrameReader(private val input: InputStream) {
             }
             if (i > 0) pending = pending.copyOfRange(i, pending.size)
             val got = input.read(chunk)
-            if (got < 0) throw IOException("El reloj cerró la conexión")
+            if (got < 0) throw IOException(tr("El reloj cerró la conexión", "The watch closed the connection"))
             pending += chunk.copyOf(got)
         }
     }
@@ -122,7 +122,7 @@ class Installed(val id: String, val version: String, val state: Int) {
 }
 
 /** The face being replaced was on screen: the watch puts another one up and only takes the file the next time. */
-class WatchBusy : IOException("El reloj está usando esa carátula")
+class WatchBusy : IOException(tr("El reloj está usando esa carátula", "The watch is using that face"))
 
 /** The watch answered, but said no. The connection is still good. */
 class Refused(message: String) : Exception(message)
@@ -153,7 +153,7 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
         }
     }
 
-    private fun Frame.need(tag: Int): ByteArray = fields[tag] ?: throw IOException("Respuesta del reloj sin el dato %02x (%02x/%02x)".format(tag, service, command))
+    private fun Frame.need(tag: Int): ByteArray = fields[tag] ?: throw IOException(tr("Respuesta del reloj sin el dato %02x (%02x/%02x)", "Watch response missing field %02x (%02x/%02x)").format(tag, service, command))
 
     fun greet() {
         val none = NONE
@@ -164,7 +164,7 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
         val theirs = hello.copyOfRange(2, 18)
         send(Frame.of(1, 0x16, 1 to none))
         send(Frame.of(1, 0x13, 1 to Auth.phoneProof(version, theirs, mine), 2 to Auth.kind(version) + mine))
-        if (!wait(1, 0x13).need(1).contentEquals(Auth.watchProof(theirs, mine))) throw IOException("El reloj no se identificó como se esperaba")
+        if (!wait(1, 0x13).need(1).contentEquals(Auth.watchProof(theirs, mine))) throw IOException(tr("El reloj no se identificó como se esperaba", "The watch did not identify as expected"))
     }
 
     fun installed(): List<Installed> {
@@ -183,16 +183,16 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
     /** Puts on screen a face the watch already has. Gives back the list as it is afterwards. */
     fun show(f: Installed): List<Installed> {
         operate(f, 1)
-        return installed().also { now -> if (now.none { it.id == f.id && it.active }) throw Refused("El reloj no la puso.") }
+        return installed().also { now -> if (now.none { it.id == f.id && it.active }) throw Refused(tr("El reloj no la puso.", "The watch did not switch to it.")) }
     }
 
     /** Takes a face out of the watch for good: never one it came with, nor the one on screen. */
     fun remove(f: Installed): List<Installed> {
         val there = installed().firstOrNull { it.id == f.id } ?: return installed()
-        if (there.factory) throw Refused("Esa carátula viene con el reloj y no se puede borrar.")
-        if (there.active) throw Refused("Esa carátula está puesta en el reloj. Pon otra antes de borrarla.")
+        if (there.factory) throw Refused(tr("Esa carátula viene con el reloj y no se puede borrar.", "That face comes with the watch and cannot be deleted."))
+        if (there.active) throw Refused(tr("Esa carátula está puesta en el reloj. Pon otra antes de borrarla.", "That face is currently active on the watch. Set another one before deleting it."))
         operate(there, 2)
-        return installed().also { now -> if (now.any { it.id == f.id }) throw Refused("El reloj no la borró.") }
+        return installed().also { now -> if (now.any { it.id == f.id }) throw Refused(tr("El reloj no la borró.", "The watch did not delete it.")) }
     }
 
     // ---- time, battery, health ----
@@ -395,37 +395,38 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
         send(Frame.of(2, 1, 1 to byteArrayOf((id shr 8).toByte(), id.toByte()), 2 to byteArrayOf(n.kind.code.toByte()), 3 to byteArrayOf(1),
             0x84 to Frame.of(0, 0, 0x8C to lines).body, 0x11 to n.app.toByteArray()))
         val answer = wait(2, 1).fields[0x7F]
-        if (answer != null && !answer.contentEquals(OK)) throw Refused("El reloj no aceptó el aviso (${answer.joinToString("") { "%02x".format(it) }})")
+        if (answer != null && !answer.contentEquals(OK)) throw Refused(tr("El reloj no aceptó el aviso (${answer.joinToString("") { "%02x".format(it) }})", "The watch did not accept the notice (${answer.joinToString("") { "%02x".format(it) }})"))
     }
 
-    /** Hands the file over and asks the watch to show it. `progress` goes from 0 to 1. */
-    fun install(file: ByteArray, id: String, version: String, progress: (Float) -> Unit) {
+    /** Hands the file over and asks the watch to show it. `progress` goes from 0 to 1. Gives back what the watch said at the end, as it came. */
+    fun install(file: ByteArray, id: String, version: String, progress: (Float) -> Unit): String {
         val hash = MessageDigest.getInstance("SHA-256").digest(file)
         val one = byteArrayOf(1)
         send(Frame.of(0x28, 2, 1 to "${id}_$version".toByteArray(), 2 to u32(file.size), 3 to one, 5 to id.toByteArray(), 6 to version.toByteArray(), 0x0a to ByteArray(0)))
         var block = 965
         var accepted = false
+        val end: Frame
         while (true) {
             val f = wait(0x28, 2, 3, 4, 5, 7)
             when (f.command) {
                 2 -> {
                     f.fields[0x7f]?.let {
                         if (it.contentEquals(IN_USE)) throw WatchBusy()
-                        if (!it.contentEquals(OK)) throw IOException("el reloj no aceptó la carátula (${it.joinToString("") { b -> "%02x".format(b) }}). Si ya tiene muchas, borra alguna en «En el reloj»")
+                        if (!it.contentEquals(OK)) throw IOException(tr("el reloj no aceptó la carátula (${it.joinToString("") { b -> "%02x".format(b) }}). Si ya tiene muchas, borra alguna en «En el reloj»", "The watch did not accept the face (${it.joinToString("") { b -> "%02x".format(b) }}). If it already has many, delete some in \"On the watch\""))
                     }
-                    f.fields[4]?.let { if (!it.contentEquals(one)) throw IOException("El reloj no aceptó la carátula") }
+                    f.fields[4]?.let { if (!it.contentEquals(one)) throw IOException(tr("El reloj no aceptó la carátula", "The watch did not accept the face")) }
                     accepted = true
                 }
                 3 -> send(Frame.of(0x28, 3, 1 to one, 3 to hash))
                 4 -> {
                     f.fields[5]?.let { block = (it[0].toInt() and 255 shl 8) or (it[1].toInt() and 255) }
-                    if (block !in 64..8192) throw IOException("Tamaño de bloque inesperado: $block")
+                    if (block !in 64..8192) throw IOException(tr("Tamaño de bloque inesperado: $block", "Unexpected block size: $block"))
                     send(Frame.of(0x28, 4, 0x7f to OK, 1 to one))
                 }
                 5 -> {
                     val from = i32(f.need(2))
                     val end = minOf(from + i32(f.need(3)), file.size)
-                    if (!accepted || from !in 0 until file.size || end <= from) throw IOException("El reloj pidió un tramo que no existe")
+                    if (!accepted || from !in 0 until file.size || end <= from) throw IOException(tr("El reloj pidió un tramo que no existe", "The watch requested a range that does not exist"))
                     var p = from
                     var n = 0
                     while (p < end) {
@@ -437,12 +438,13 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
                     }
                     output.flush()
                 }
-                7 -> { send(Frame.of(0x28, 7, 0x7f to OK, 1 to one)); break }
+                7 -> { send(Frame.of(0x28, 7, 0x7f to OK, 1 to one)); end = f; break }
             }
         }
         send(Frame.of(0x27, 3, 1 to id.toByteArray(), 2 to version.toByteArray(), 3 to one, 4 to ByteArray(0)))
         // The answer here is not always "0" when it worked: the list of installed faces is what tells.
-        wait(0x27, 3)
+        val shown = wait(0x27, 3)
+        return listOf(end, shown).joinToString(" / ") { f -> f.body.joinToString("") { "%02x".format(it) } }
     }
 
     companion object {

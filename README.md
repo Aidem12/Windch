@@ -1,6 +1,6 @@
 # Windch
 
-Android app to create watch faces and send them to a **HONOR Choice Watch 2i** already paired with the phone, and to use the watch without HONOR Health.
+Android app to create watch faces and send them to a **HONOR Choice Watch 2i** or a **HONOR Watch X5i** already paired with the phone, and to use the watch without HONOR Health.
 
 <p align="center"><img src="docs/pip-boy.png" width="260" alt="Pip-Boy watch face with the walking character"> <img src="docs/editor.png" width="225" alt="The watch face editor"></p>
 
@@ -11,9 +11,9 @@ Download it from [Releases](https://github.com/Aidem12/Windch/releases/latest).
 Built from [WavesApp](https://github.com/Aidem12/WavesApp) (theme, buttons and animations; BSD license, see `LICENSE`).
 It used to be called «Carátulas»; internally it is still `io.github.aidem12.caratulas`, so updates install over it without losing what is saved.
 
-**The app itself is in Spanish.** This document gives the on-screen names in Spanish where they are needed.
+**The app is in Spanish and in English.** It starts in Spanish; the "English" button at the top of the gallery changes it, and "Español" changes it back. This document gives the on-screen names in Spanish where they are needed.
 
-> Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). Use it at your own risk.
+> Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). On the X5i only making and sending faces has been tested, with a Samsung phone (Android 16). Use it at your own risk.
 
 ## Install
 
@@ -49,11 +49,13 @@ If the phone doesn't block it, Android will ask you to allow the browser or file
 
 - **Gallery**: the watch faces saved on the phone, drawn as they will look on the watch.
 - **Editor**: tap a part to select it, drag it to move it and pinch to resize it. The background can be a photo, a color, a gradient or a drawing;
-  the time in digits, with hands (8 styles, with or without a second hand) or both; weekday in Spanish, date, seconds, AM/PM, temperature with the weather icon, battery, steps
+  the time in digits, with hands (8 styles, with or without a second hand) or both; weekday in the language of the app, date, seconds, AM/PM, temperature with the weather icon, battery, steps
   (also as a ring towards the goal), calories, distance, heart rate, oxygen and stress. Size, width and height of the time are separate; each value has its own digits. Edits are saved automatically.
+  Battery, steps, calories and their goals can also be a line that bends around a corner of the screen and fills up, with the number or an icon inside.
 - **Pip-Boy** (`Vault.kt`, background `Vault`): the tabs and the walking character stay in place; each value is a normal part of the editor and can be dragged. Its color changes everything at once.
   For this face, any value can have text before and after the number ("STIMPAK (76)") and a larger icon, and the temperature shows a sun from 7:00 to 18:59 and a moon the rest of the time. In 12-hour format, `0x1108` gives 9 both at 9:00 and at 21:00: that is why the picture holds both in alternate lines and AM/PM (`0x1310`) covers the wrong one (**not confirmed on the real watch**).
   The character takes up to two steps per second through 8 poses, so a full cycle lasts 4 s; with `STEPS = 4` in `Vault.kt` it uses `1`, `3`, `5` and `7.png` and lasts 2 s, with bigger jumps. The eyes are always open: `4`, `5` and `6.png` use the ones from `3.png`. RADAWAY is the percentage of the calorie goal (`0x2310`), which always has a value; stress does not. The watch counts seconds twice (`0x1118`, the clock, and `0x1138`, its own counter) and they change at different moments: half of the pictures follow the counter and the other half, on top, follow the clock. Since 0.6.5 the character is solid, without lines: where the two steps of a second match, the top picture hides what is behind; where they don't, it lets it show (`Vault.men`; at most 5 % of the points can't be right in every step and copy their neighbors). The rhythm between the two steps changes each time the screen turns on (`service_reset_time`) and can't be chosen. Method confirmed on the watch on 2026-12-23 with a test face; see [the research notes](docs/RESEARCH.md). The percentage of the step goal (`0x2110`) does work as a number on the watch.
+- **Undo**: a face that came with the app can go back to how it was ("Restaurar", on its page), and the ones deleted can be brought back ("Recuperar carátulas borradas", at the end of the gallery). The rest are left alone.
 - **Depth**: the time can go behind what is in the foreground. The foreground is found with Google's recognizer (on the phone), by brightness, or by painting it.
   The watch file format doesn't change: each of the 40 digits has the hidden area cut out for its position.
 - **On the watch**: the faces stored on it, to switch to another one or delete a downloaded one. It doesn't delete the factory ones or the one in use.
@@ -91,6 +93,7 @@ The `ensayo` (trial) build type (`:app:assembleCompletaEnsayo`) is as fast as `r
 |---|---|
 | `Ezip.kt` | Compresses pictures into the watch's format and reads them back to check them |
 | `FaceFile.kt` | Builds the `.bin` from any list of elements (self-imposed limit: 330 KB plus the hands); if it is too big, lowers the background quality. It only uses the start of the header and the corners from `assets/plantilla.bin` |
+| `Indexed.kt`, `Ajpg.kt` | The two kinds of picture of the X5i: 256 colors for the big ones, JPEG with opacity for the small ones |
 | `Pieces.kt` | The hands and the weather icons (all in a single color, that of the face) |
 | `Vault.kt` | The Pip-Boy background: what never changes, the character's steps (`assets/fotos/pip`), the sun and the moon |
 | `Gif.kt` | Reads a GIF; no screen uses it yet |
@@ -100,6 +103,7 @@ The `ensayo` (trial) build type (`:app:assembleCompletaEnsayo`) is as fast as `r
 | `Patterns.kt` | The drawn backgrounds and what goes in front of the time |
 | `Depth.kt`, `Subject.kt` | The time behind the picture: controls and recognition |
 | `Setup.kt`, `Remote.kt`, `Weather.kt`, `Workout.kt` | Watch settings, music and lost phone, weather, workouts |
+| `Language.kt` | Spanish or English. Every text on screen is written in both, side by side: `tr("Borrar", "Delete")` |
 | `Numerals.kt` | The digits drawn by the app |
 | `Live.kt`, `Health.kt`, `Notices.kt` | The permanent connection, health data and notifications |
 | `Editor.kt`, `Gallery.kt`, `FaceScreen.kt`, `ShelfScreen.kt`, `HealthScreen.kt`, `WatchScreen.kt`, `NoticeScreen.kt` | The screens |
@@ -117,6 +121,19 @@ An animation is 12 bytes: picture set (4), how many (2), milliseconds per pictur
 Text after a number is centered vertically with the digits: both pictures must have the same height.
 
 `tools/verifica2.py file.bin preview.png` reads and draws it with separate code.
+
+### On the X5i
+
+Same screen (390 × 450), same conversation and same header, tables and rules, but other pictures. Read in two of its faces from HONOR Health and confirmed on the watch on 2026-12-30 with digits, hands and the Pip-Boy. `Watch.kt` chooses the kind of file by the Bluetooth name (`Format.of`).
+
+- The version sent starts with `qxzhzn.4.0.` (`qxzhzn.2.0.` on the 2i).
+- Big pictures: the 12-byte LVGL 9 header (type `0x0A`, each row rounded up to 64 bytes), 256 colors of 4 bytes (blue, green, red, opacity) and one byte per point, uncompressed.
+- Small pictures: `AJPG`, width and height (multiples of 16), size of the opacity, `1`, the padding to the right and below; then the opacity in pairs (value, times), 4 bits per point with the low half first, and a JPEG without subsampling. Those of the hands have `0x0101` instead of `1` and 8 bits of opacity.
+- The head of a picture is `0x28`, and that of a set `0x00020028 | how many << 8`.
+- Each element also says its size (height << 16 | width), and the pictures chosen by steps have 0 in the second word of the rule.
+- The background goes in six pieces that a group (type 9) puts together. The preview is 242 × 280.
+- The largest face seen took 504 900 bytes: that is the limit the app sets itself.
+- Table 4 animations are not sent to it. The Pip-Boy doesn't use them.
 
 ## Documentation and tools
 

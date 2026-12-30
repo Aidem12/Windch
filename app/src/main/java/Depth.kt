@@ -52,7 +52,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Way(val label: String) { Auto("Automático"), Light("Por luz"), Hand("A mano") }
+private enum class Way(private val words: Two) { Auto(Two("Automático", "Automatic")), Light(Two("Por luz", "By brightness")), Hand(Two("A mano", "By hand")); val label get() = words.now }
 
 /** The time behind what is in the photo: whether, and how that is told apart. */
 @Composable
@@ -70,27 +70,27 @@ fun DepthControls(b: Background, hidden: Float, set: (Background) -> Unit) {
             val photo = latest.photo
             try {
                 val shape = withContext(Studio.drawing) { Studio.painter.picture(photo) }?.let { Subject.find(it) }
-                if (shape == null) trouble = "No distingo a nadie ni nada en primer plano. Prueba «Por luz» o «A mano»."
+                if (shape == null) trouble = tr("No distingo a nadie ni nada en primer plano. Prueba «Por luz» o «A mano».", "Can't distinguish anyone or anything in the foreground. Try \"By brightness\" or \"By hand\".")
                 else { val name = Studio.keep(shape); if (latest.photo == photo) update(latest.copy(front = name, depth = true)) }
             } catch (e: IllegalStateException) { trouble = e.message } finally { busy = false }
         }
     }
-    Toggle("La hora detrás de la imagen", b.depth) { on -> set(b.copy(depth = on)); if (on && b.fill == Fill.Photo && b.front.isEmpty()) auto() }
+    Toggle(tr("La hora detrás de la imagen", "Time behind the image"), b.depth) { on -> set(b.copy(depth = on)); if (on && b.fill == Fill.Photo && b.front.isEmpty()) auto() }
     if (!b.depth) return
     if (b.fill == Fill.Photo) {
         Chips(Way.entries, if (busy || b.front.isEmpty()) Way.Auto else if (level != null) Way.Light else null, { it.label }) {
             trouble = null
             when (it) { Way.Auto -> auto(); Way.Light -> set(b.copy(front = "light:0.35")); Way.Hand -> painting = true }
         }
-        if (level == null) Text("«Automático» lo hace un componente de Google dentro del teléfono: la foto no se envía, aunque Google puede recibir estadísticas de uso.", color = Palette.Sub, fontSize = 13.sp, lineHeight = 18.sp)
-        if (busy) Text("Buscando qué hay en primer plano…", color = Palette.Sub, fontSize = 14.sp)
+        if (level == null) Text(tr("«Automático» lo hace un componente de Google dentro del teléfono: la foto no se envía, aunque Google puede recibir estadísticas de uso.", "\"Automatic\" is handled by a Google component on the phone: the photo is not sent, though Google may receive usage statistics."), color = Palette.Sub, fontSize = 13.sp, lineHeight = 18.sp)
+        if (busy) Text(tr("Buscando qué hay en primer plano…", "Looking for what's in the foreground…"), color = Palette.Sub, fontSize = 14.sp)
         trouble?.let { Text(it, color = Color(0xFFFFD60A), fontSize = 14.sp, lineHeight = 20.sp) }
         if (level != null) {
-            Slide("Lo más claro que", level, .03f..0.97f, "${(level * 100).toInt()} %") { set(b.copy(front = "light:%.2f".format(java.util.Locale.US, it))) }
-            Text("Todo lo más claro que este punto tapa la hora. Va bien con planetas, lunas y objetos sobre fondo oscuro.", color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
+            Slide(tr("Lo más claro que", "Brighter than"), level, .03f..0.97f, "${(level * 100).toInt()} %") { set(b.copy(front = "light:%.2f".format(java.util.Locale.US, it))) }
+            Text(tr("Todo lo más claro que este punto tapa la hora. Va bien con planetas, lunas y objetos sobre fondo oscuro.", "Everything brighter than this point covers the time. Works well with planets, moons, and objects on dark backgrounds."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 20.sp)
         }
     }
-    if (hidden > .45f) Text("La imagen tapa más o menos el ${(hidden * 100).toInt()} % de la hora: puede costar leerla.", color = Color(0xFFFFD60A), fontSize = 14.sp, lineHeight = 20.sp)
+    if (hidden > .45f) Text(tr("La imagen tapa más o menos el ${(hidden * 100).toInt()} % de la hora: puede costar leerla.", "The image covers about ${(hidden * 100).toInt()}% of the time: it may be hard to read."), color = Color(0xFFFFD60A), fontSize = 14.sp, lineHeight = 20.sp)
     if (painting) ShapePainter(b, onDismiss = { painting = false }) { name -> painting = false; update(latest.copy(front = name, depth = true)) }
 }
 
@@ -125,7 +125,7 @@ private fun ShapePainter(b: Background, onDismiss: () -> Unit, onDone: (String) 
         }
     }
     Column(Modifier.fillMaxSize().background(Palette.Background).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Pinta lo que va delante", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Pinta lo que va delante", "Paint what goes in front"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         val p = photo; val s = shape
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (p != null && s != null) Canvas(Modifier.aspectRatio(FACE_W / FACE_H.toFloat()).clip(WatchShape).background(Color.Black).pointerInput(Unit) {
@@ -165,16 +165,16 @@ private fun ShapePainter(b: Background, onDismiss: () -> Unit, onDone: (String) 
                 }
             }
         }
-        Text("Lo rojo tapará la hora. Con un dedo pintas; con dos, acercas y mueves la foto.", color = Palette.Sub, fontSize = 14.sp, lineHeight = 19.sp)
+        Text(tr("Lo rojo tapará la hora. Con un dedo pintas; con dos, acercas y mueves la foto.", "The red area will cover the time. One finger paints; two fingers zoom and move the photo."), color = Palette.Sub, fontSize = 14.sp, lineHeight = 19.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Chips(listOf(true, false), adding, { if (it) "Pintar" else "Borrar" }) { adding = it } }
-            IconTap(Icons.Undo, "Deshacer el último trazo", tint = if (before.isEmpty()) Palette.Dim else Color.White, flow = -1) { back() }
+            Box(Modifier.weight(1f)) { Chips(listOf(true, false), adding, { if (it) tr("Pintar", "Paint") else tr("Borrar", "Erase") }) { adding = it } }
+            IconTap(Icons.Undo, tr("Deshacer el último trazo", "Undo last stroke"), tint = if (before.isEmpty()) Palette.Dim else Color.White, flow = -1) { back() }
         }
         Slide("Zoom", near, 1f..CLOSEST, "%.1f×".format(near)) { look(Offset(FACE_W / 2f, FACE_H / 2f), Offset.Zero, it / near) }
-        Slide("Grosor", brush, 6f..90f, "${brush.toInt()}") { brush = it }
+        Slide(tr("Grosor", "Thickness"), brush, 6f..90f, "${brush.toInt()}") { brush = it }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pill("Cancelar", null, Modifier.weight(1f), onClick = onDismiss)
-            Pill("Usar", null, Modifier.weight(1f), enabled = s != null) { scope.launch { onDone(Studio.keep(s!!)) } }
+            Pill(tr("Cancelar", "Cancel"), null, Modifier.weight(1f), onClick = onDismiss)
+            Pill(tr("Usar", "Use"), null, Modifier.weight(1f), enabled = s != null) { scope.launch { onDone(Studio.keep(s!!)) } }
         }
     }
 }

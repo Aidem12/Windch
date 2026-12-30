@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -67,9 +68,13 @@ private val Green = Color(0xFF34C759)
 fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -> Unit, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     var deleting by remember { mutableStateOf(false) }
-    val sending = Watch.sending
+    var resetting by remember { mutableStateOf(false) }
+    val original = remember(face) { face.original() }
+    val sending = Watch.sending.let { if ((it is Sending.Failed || it is Sending.Done) && Watch.about != face.id) null else it }
     val busy = sending != null && sending !is Sending.Failed && sending !is Sending.Done
     val leave = { Watch.clear(); onBack() }
+    // The phone's own way back leaves the page just like the arrow does.
+    BackHandler { leave() }
 
     // The phone stays awake while the face travels.
     val view = LocalView.current
@@ -93,35 +98,41 @@ fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -
     }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth()) { BackRow("Carátulas", onBack = leave) }
+        Box(Modifier.fillMaxWidth()) { BackRow(tr("Carátulas", "Faces"), onBack = leave) }
         Text(face.name, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp).enter(0))
         WatchPicture(moving ?: Studio.pictures[face.id], Modifier.padding(top = 18.dp, bottom = 22.dp).fillMaxWidth(.66f).enter(1, pop = true), edge = 9f)
         Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().animateContentSize(tween(300, easing = EaseOut)), contentAlignment = Alignment.Center) {
             AnimatedContent(sending, contentKey = { it?.javaClass }, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) }, label = "sending") { now ->
                 when (now) {
                     null -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SolidButton("Enviar al reloj", Icons.Watch) { send() }
+                        SolidButton(tr("Enviar al reloj", "Send to watch"), Icons.Watch) { send() }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Pill("Editar", Icons.Edit, Modifier.weight(1f), onClick = onEdit)
-                            Pill("Duplicar", Icons.Copy, Modifier.weight(1f)) { val copy = face.copy(id = Studio.newId(), name = "${face.name} (copia)"); Studio.put(copy); onOpen(copy.id) }
+                            Pill(tr("Editar", "Edit"), Icons.Edit, Modifier.weight(1f), onClick = onEdit)
+                            Pill(tr("Duplicar", "Duplicate"), Icons.Copy, Modifier.weight(1f)) { val copy = face.copy(id = Studio.newId(), name = tr("${face.name} (copia)", "${face.name} (copy)")); Studio.put(copy); onOpen(copy.id) }
                         }
-                        Pill("Borrar", Icons.Delete, Modifier.fillMaxWidth()) { deleting = true }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (original != null) Pill(tr("Restaurar", "Reset"), Icons.Undo, Modifier.weight(1f)) { resetting = true }
+                            Pill(tr("Borrar", "Delete"), Icons.Delete, Modifier.weight(1f)) { deleting = true }
+                        }
                     }
                     is Sending.Failed -> Failed(now, onEdit = { Watch.clear(); onEdit() }, onRetry = ::send, onShelf = { Watch.clear(); onShelf() })
                     is Sending.Done -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(Icons.Check, null, tint = Green, modifier = Modifier.size(44.dp))
-                        Text(if (now.shown) "Ya está en el reloj" else "Ya está guardada en el reloj", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(if (now.shown && Live.enabled) "La conexión con el reloj sigue activa." else if (now.shown) "Puedes volver a abrir HONOR Health para que siga sincronizando." else "El reloj la guardó, pero sigue mostrando otra. Mantén pulsada la pantalla del reloj y elígela.",
+                        Text(if (now.shown) tr("Ya está en el reloj", "It's on the watch") else tr("Ya está guardada en el reloj", "Saved on the watch"), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(if (now.shown && Live.enabled) tr("La conexión con el reloj sigue activa.", "The connection to the watch is still active.") else if (now.shown) tr("Puedes volver a abrir HONOR Health para que siga sincronizando.", "You can reopen HONOR Health to continue syncing.") else tr("El reloj la guardó, pero sigue mostrando otra. Mantén pulsada la pantalla del reloj y elígela.", "The watch saved it but is still showing another one. Long-press the watch screen and select it."),
                             color = Palette.Sub, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
-                        if (!Live.enabled && Watch.healthInstalled(context)) SolidButton("Abrir HONOR Health", null) { context.packageManager.getLaunchIntentForPackage(Watch.HEALTH)?.let(context::open) }
-                        Pill("Listo", null, Modifier.fillMaxWidth()) { Watch.clear() }
+                        if (!Live.enabled && Watch.healthInstalled(context)) SolidButton(tr("Abrir HONOR Health", "Open HONOR Health"), null) { context.packageManager.getLaunchIntentForPackage(Watch.HEALTH)?.let(context::open) }
+                        Pill(tr("Listo", "Done"), null, Modifier.fillMaxWidth()) { Watch.clear() }
                     }
                     else -> Working(sending ?: now)
                 }
             }
         }
     }
-    if (deleting) Question("¿Borrar «${face.name}»?", "Se quita de este teléfono. La que tengas en el reloj no cambia.", "Borrar", onDismiss = { deleting = false }) {
+    if (resetting && original != null) Question(tr("¿Restaurar «${face.name}»?", "Reset \"${face.name}\"?"), tr("Vuelve a como venía con la app y se pierden los cambios que le hiciste. Las demás carátulas y la del reloj se quedan como están.", "It goes back to how it came with the app, and your changes to it are lost. Your other faces and the one on the watch stay as they are."), tr("Restaurar", "Reset"), onDismiss = { resetting = false }) {
+        resetting = false; Studio.put(original)
+    }
+    if (deleting) Question(tr("¿Borrar «${face.name}»?", "Delete \"${face.name}\"?"), tr("Se quita de este teléfono. La que tengas en el reloj no cambia.", "It will be removed from this phone. The one on the watch stays."), tr("Borrar", "Delete"), onDismiss = { deleting = false }) {
         deleting = false; leave(); Studio.remove(face.id)
     }
 }
@@ -129,10 +140,10 @@ fun FaceScreen(face: Face, onBack: () -> Unit, onShelf: () -> Unit, onEdit: () -
 @Composable
 private fun Working(now: Sending) {
     val label = when (now) {
-        Sending.Making -> "Preparando la carátula…"
-        is Sending.Connecting -> if (now.again) "El reloj está dejando libre su sitio…" else "Conectando con el reloj…"
-        is Sending.Copying -> "Enviando… ${(now.progress * 100).toInt()} %"
-        else -> "Poniéndola en el reloj…"
+        Sending.Making -> tr("Preparando la carátula…", "Preparing the face…")
+        is Sending.Connecting -> if (now.again) tr("El reloj está dejando libre su sitio…", "The watch is freeing up its slot…") else tr("Conectando con el reloj…", "Connecting to the watch…")
+        is Sending.Copying -> tr("Enviando… ${(now.progress * 100).toInt()} %", "Sending… ${(now.progress * 100).toInt()}%")
+        else -> tr("Poniéndola en el reloj…", "Applying to the watch…")
     }
     val part = when (now) { Sending.Making -> .02f; is Sending.Connecting -> .06f; is Sending.Copying -> .1f + .85f * now.progress; else -> .97f }
     val shown by animateFloatAsState(part, tween(350, easing = EaseOut), label = "progress")
@@ -141,7 +152,7 @@ private fun Working(now: Sending) {
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Palette.Fill)) { Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(Palette.Accent)) }
         Spacer(Modifier.height(12.dp))
-        Text("Deja el reloj cerca del teléfono.", color = Palette.Sub, fontSize = 14.sp)
+        Text(tr("Deja el reloj cerca del teléfono.", "Keep the watch close to the phone."), color = Palette.Sub, fontSize = 14.sp)
     }
 }
 
@@ -149,7 +160,7 @@ private fun Working(now: Sending) {
 private fun Failed(f: Sending.Failed, onEdit: () -> Unit, onRetry: () -> Unit, onShelf: () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Trouble(f.reason, f.need, onRetry, onEdit, onShelf)
-        Pill("Ahora no", null, Modifier.fillMaxWidth()) { Watch.clear() }
+        Pill(tr("Ahora no", "Not now"), null, Modifier.fillMaxWidth()) { Watch.clear() }
     }
 }
 
@@ -161,15 +172,15 @@ fun Trouble(reason: String, need: Need, onRetry: () -> Unit, onEdit: () -> Unit 
     val bluetooth = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (it.resultCode == android.app.Activity.RESULT_OK) onRetry() }
     var asked by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Note(reason + if (need == Need.CloseHealth) "\n\n1. Toca «Cerrar HONOR Health» y después «Forzar detención» (abajo).\n2. Vuelve aquí y toca «Reintentar».\n\nTus datos y el vínculo con el reloj no se pierden." else "")
+        Note(reason + if (need == Need.CloseHealth) tr("\n\n1. Toca «Cerrar HONOR Health» y después «Forzar detención» (abajo).\n2. Vuelve aquí y toca «Reintentar».\n\nTus datos y el vínculo con el reloj no se pierden.", "\n\n1. Tap \"Close HONOR Health\" then \"Force stop\" (at the bottom).\n2. Come back here and tap \"Retry\".\n\nYour data and watch pairing are not lost.") else "")
         when (need) {
-            Need.CloseHealth -> { SolidButton("Cerrar HONOR Health", null) { context.openDetails(Watch.HEALTH) }; Pill("Reintentar", Icons.Refresh, Modifier.fillMaxWidth(), onClick = onRetry) }
-            Need.Bluetooth -> SolidButton("Encender Bluetooth", null) { try { bluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } catch (_: Exception) { context.open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }
-            Need.Permission -> SolidButton("Dar permiso", null) { if (Watch.permitted(context)) onRetry() else if (asked) context.openDetails(context.packageName) else { asked = true; permission.launch(Manifest.permission.BLUETOOTH_CONNECT) } }
-            Need.Pair -> { SolidButton("Abrir Bluetooth", null) { context.open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }; Pill("Reintentar", Icons.Refresh, Modifier.fillMaxWidth(), onClick = onRetry) }
-            Need.Room -> SolidButton("Ver las del reloj", Icons.Watch, onShelf)
-            Need.Edit -> SolidButton("Editar", Icons.Edit, onEdit)
-            Need.Retry -> SolidButton("Reintentar", Icons.Refresh, onRetry)
+            Need.CloseHealth -> { SolidButton(tr("Cerrar HONOR Health", "Close HONOR Health"), null) { context.openDetails(Watch.HEALTH) }; Pill(tr("Reintentar", "Retry"), Icons.Refresh, Modifier.fillMaxWidth(), onClick = onRetry) }
+            Need.Bluetooth -> SolidButton(tr("Encender Bluetooth", "Turn on Bluetooth"), null) { try { bluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } catch (_: Exception) { context.open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }
+            Need.Permission -> SolidButton(tr("Dar permiso", "Grant permission"), null) { if (Watch.permitted(context)) onRetry() else if (asked) context.openDetails(context.packageName) else { asked = true; permission.launch(Manifest.permission.BLUETOOTH_CONNECT) } }
+            Need.Pair -> { SolidButton(tr("Abrir Bluetooth", "Open Bluetooth"), null) { context.open(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }; Pill(tr("Reintentar", "Retry"), Icons.Refresh, Modifier.fillMaxWidth(), onClick = onRetry) }
+            Need.Room -> SolidButton(tr("Ver las del reloj", "View watch faces"), Icons.Watch, onShelf)
+            Need.Edit -> SolidButton(tr("Editar", "Edit"), Icons.Edit, onEdit)
+            Need.Retry -> SolidButton(tr("Reintentar", "Retry"), Icons.Refresh, onRetry)
         }
     }
 }
@@ -185,7 +196,7 @@ fun SolidButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVec
 }
 
 fun Context.open(intent: Intent) {
-    try { startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(this, "Este teléfono no puede abrir esa pantalla", Toast.LENGTH_LONG).show() }
+    try { startActivity(intent) } catch (_: ActivityNotFoundException) { Toast.makeText(this, tr("Este teléfono no puede abrir esa pantalla", "This phone cannot open that screen"), Toast.LENGTH_LONG).show() }
 }
 
 private fun Context.openDetails(app: String) = open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app, null)))

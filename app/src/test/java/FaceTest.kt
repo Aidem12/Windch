@@ -12,11 +12,22 @@ class FaceTest {
         val odd = Face("x", "Rara \"ñ\"", Background(Fill.Photo, "foto.jpg", .25f, .75f, 2.5f, -45f, 0x12345678, 0xFF00FF00.toInt(), .25f, .5f, .75f, true, 0xFFABCDEF.toInt(), Filter.Tint, 0xFF123456.toInt(), 0xFF111213.toInt(), 0xFF141516.toInt(), .25f, false, Pattern.City, 0xFF0F0E0D.toInt(), 1.5f, Dial.Quarters, 0xFF0C0B0A.toInt(), true, "light:0.30"),
             Time(1, 2, 60, .5f, .125f, 4, true, Font.Serif, 0xFF010203.toInt(), 0xFF040506.toInt(), false, Ink.Mixed, .75f, .5f, 2, -30),
             Day(false, 3, 4, 30, false, false, 0xFF070809.toInt(), true, 0xFF0A0B0C.toInt()),
-            Stat(5, 6, false, 31, Look.Ring, true, false, 0xFF111111.toInt(), 0xFF222222.toInt(), true, 0xFF333333.toInt(), Font.Pixel),
+            Stat(5, 6, false, 31, Look.Ring, true, false, 0xFF111111.toInt(), 0xFF222222.toInt(), true, 0xFF333333.toInt(), Font.Pixel, bare = true),
             Stat(7, 8, look = Look.None), Stat(9, 10, size = 40), Font.Mono,
             Hands(true, HandStyle.Breguet, 0xFF445566.toInt(), 0xFF667788.toInt(), false, 0xFF99AABB.toInt(), .75f, 1.5f), mapOf(Part.Weather to Stat(11, 12, size = 30), Part.Date to Stat(13, 14, false, percent = false)))
         val all = starters() + odd
         assertEquals(all, facesFrom(facesToJson(all)))
+    }
+
+    /** Only a face of the app's own that was changed can go back to how it was. */
+    @Test fun resets() {
+        for (f in starters()) {
+            assertEquals(null, f.original())
+            assertEquals(f, f.copy(name = "Other", background = Background(Fill.Split), time = Time(1, 2)).original())
+            assertEquals(null, f.copy(id = "copy", name = "Other").original())
+        }
+        // Nor does one offer it just for having been kept and read again.
+        for (f in facesFrom(facesToJson(starters()))) assertEquals(null, f.original())
     }
 
     /** Something can only be in front when there is something there to be. */

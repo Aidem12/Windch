@@ -86,7 +86,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val tabs = listOf("Estilo", "Fondo", "Hora", "Día", "Datos")
+private val tabs get() = listOf(tr("Estilo", "Style"), tr("Fondo", "Background"), tr("Hora", "Time"), tr("Día", "Day"), tr("Datos", "Data"))
 
 /** What is being edited and the way back from each change. */
 private class Edit(start: Face) {
@@ -148,12 +148,12 @@ fun EditorScreen(start: Face, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { BackRow("Listo", onBack = leave) }
+            Box(Modifier.weight(1f)) { BackRow(tr("Listo", "Done"), onBack = leave) }
             Text(edit.face.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1.3f, fill = false).pressable { naming = true }.padding(8.dp))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                IconTap(Icons.Numbers, "Probar con los números más largos", tint = if (long) Palette.Accent else Color.White) { long = !long }
-                IconTap(Icons.Undo, "Deshacer", tint = if (edit.before.isEmpty()) Palette.Dim else Color.White, flow = -1) { edit.undo() }
+                IconTap(Icons.Numbers, tr("Probar con los números más largos", "Test with longest numbers"), tint = if (long) Palette.Accent else Color.White) { long = !long }
+                IconTap(Icons.Undo, tr("Deshacer", "Undo"), tint = if (edit.before.isEmpty()) Palette.Dim else Color.White, flow = -1) { edit.undo() }
             }
         }
         Box(Modifier.weight(.52f).padding(top = 6.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
@@ -316,12 +316,12 @@ private fun percent(v: Float) = "${(v * 100).roundToInt()} %"
 private fun StyleControls(f: Face, drawn: Painter.Drawn?, set: (Face) -> Unit) {
     // The usual arrangements would put the time on top of the man.
     if (f.background.fill == Fill.Vault) {
-        Text("Arrastra cada dato con el dedo para ponerlo donde quieras, y pellízcalo para cambiar su tamaño. El fondo no se mueve.", color = Palette.Sub, fontSize = 14.sp)
-        Colors("Color general", f.background.tint) { set(f.tinted(it)) }
-        if (f != f.ordered()) Pill("Volver al diseño original", Icons.Undo, Modifier.fillMaxWidth()) { set(f.ordered()) }
+        Text(tr("Arrastra cada dato con el dedo para ponerlo donde quieras, y pellízcalo para cambiar su tamaño. El fondo no se mueve.", "Drag each element to position it and pinch to resize. The background stays in place."), color = Palette.Sub, fontSize = 14.sp)
+        Colors(tr("Color general", "Main color"), f.background.tint) { set(f.tinted(it)) }
+        if (f != f.ordered()) Pill(tr("Volver al diseño original", "Reset to original layout"), Icons.Undo, Modifier.fillMaxWidth()) { set(f.ordered()) }
         return
     }
-    Text("Disposición", fontSize = 15.sp)
+    Text(tr("Disposición", "Layout"), fontSize = 15.sp)
     // Each arrangement is shown on this very face, so there is nothing to imagine.
     var small by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
     LaunchedEffect(f) {
@@ -338,12 +338,12 @@ private fun StyleControls(f: Face, drawn: Painter.Drawn?, set: (Face) -> Unit) {
     }
     val own = remember(drawn?.face?.background) { drawn?.let { tones(it.background) }.orEmpty() }
     if (own.isNotEmpty()) Column {
-        Text("Colores del fondo", fontSize = 15.sp)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { for (c in own) Swatch(Modifier.background(Color(c)), c == f.day.color, "Color del fondo") { set(f.tinted(c)) } }
+        Text(tr("Colores del fondo", "Background colors"), fontSize = 15.sp)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { for (c in own) Swatch(Modifier.background(Color(c)), c == f.day.color, tr("Color del fondo", "Background color")) { set(f.tinted(c)) } }
     }
     if (f.background.inverts) return Inverted()
-    Colors("Color general", f.day.color) { set(f.tinted(it)) }
-    Text("Cambia de una vez el día, los iconos y los minutos si tienen color propio.", color = Palette.Sub, fontSize = 14.sp)
+    Colors(tr("Color general", "Main color"), f.day.color) { set(f.tinted(it)) }
+    Text(tr("Cambia de una vez el día, los iconos y los minutos si tienen color propio.", "Changes the day, icons and minutes at once if they have their own color."), color = Palette.Sub, fontSize = 14.sp)
 }
 
 @Composable
@@ -358,11 +358,11 @@ private fun BackgroundControls(f: Face, hidden: Float, onDrop: (String) -> Unit,
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val name = Studio.import(uri)
-            if (name != null) use(name) else Toast.makeText(context, "No se pudo abrir esa foto", Toast.LENGTH_LONG).show()
+            if (name != null) use(name) else Toast.makeText(context, tr("No se pudo abrir esa foto", "Could not open that photo"), Toast.LENGTH_LONG).show()
         }
     }
     val choose = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    Chips(Fill.entries, b.fill, { when (it) { Fill.Photo -> "Foto"; Fill.Color -> "Color"; Fill.Gradient -> "Degradado"; Fill.Split -> "Partido"; Fill.Pattern -> "Dibujo"; Fill.Vault -> "Pip-Boy" } }) {
+    Chips(Fill.entries, b.fill, { when (it) { Fill.Photo -> tr("Foto", "Photo"); Fill.Color -> "Color"; Fill.Gradient -> tr("Degradado", "Gradient"); Fill.Split -> tr("Partido", "Split"); Fill.Pattern -> tr("Dibujo", "Drawing"); Fill.Vault -> "Pip-Boy" } }) {
         if (it == Fill.Vault && b.fill != Fill.Vault) set(b.copy(fill = it, tint = Vault.LIT, marks = false)) else if (it == Fill.Photo && b.photo.isEmpty()) use(Studio.ownPhotos[0]) else set(b.copy(fill = it))
     }
     if (b.fill == Fill.Photo) {
@@ -374,49 +374,49 @@ private fun BackgroundControls(f: Face, hidden: Float, onDrop: (String) -> Unit,
                 LaunchedEffect(name) { small = Studio.thumbnail(name) }
                 Box(tile.pressable(scale = .92f) { if (name != b.photo) use(name) }.clip(RoundedCornerShape(12.dp)).background(Palette.Fill)
                     .border(if (name == b.photo) 3.dp else 0.dp, if (name == b.photo) Color.White else Color.Transparent, RoundedCornerShape(12.dp))) {
-                    small?.let { Image(it, "Foto de fondo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                    small?.let { Image(it, tr("Foto de fondo", "Background photo"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     if (name in Studio.photos) Box(Modifier.align(Alignment.TopEnd).pressable(scale = .85f) { dropping = name }.padding(4.dp).size(24.dp).background(Color.Black.copy(alpha = .65f), CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Clear, "Borrar esta foto", tint = Color.White, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Clear, tr("Borrar esta foto", "Delete this photo"), tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                 }
             }
         }
         dropping?.let { name ->
             val others = Studio.using(name).filter { it.id != f.id }.map { "«${it.name}»" }
-            Question("¿Borrar esta foto?", "Se quita de la app; la de tu galería no se toca." + when (others.size) { 0 -> ""; 1 -> " También la usa ${others[0]}, que se quedará con un fondo liso."; else -> " También la usan ${others.joinToString(", ")}, que se quedarán con un fondo liso." }, "Borrar", onDismiss = { dropping = null }) { dropping = null; onDrop(name) }
+            Question(tr("¿Borrar esta foto?", "Delete this photo?"), tr("Se quita de la app; la de tu galería no se toca.", "It will be removed from the app; your gallery photo is not affected.") + when (others.size) { 0 -> ""; 1 -> tr(" También la usa ${others[0]}, que se quedará con un fondo liso.", " ${others[0]} also uses it and will get a solid background."); else -> tr(" También la usan ${others.joinToString(", ")}, que se quedarán con un fondo liso.", " ${others.joinToString(", ")} also use it and will get a solid background.") }, tr("Borrar", "Delete"), onDismiss = { dropping = null }) { dropping = null; onDrop(name) }
         }
         Chips(Filter.entries, b.filter, { it.label }) { set(b.copy(filter = it)) }
-        if (b.filter == Filter.Tint) Colors("Color de la foto", b.tint) { set(b.copy(tint = it)) }
+        if (b.filter == Filter.Tint) Colors(tr("Color de la foto", "Photo color"), b.tint) { set(b.copy(tint = it)) }
         DepthControls(b, hidden, set)
-        Text("Arrastra la foto para colocarla y pellizca para ampliarla.", color = Palette.Sub, fontSize = 14.sp)
-        Slide("Tamaño", b.zoom, .3f..5f, "%.1f×".format(b.zoom)) { set(b.copy(zoom = it)) }
-        Slide("Giro", b.turn, -180f..180f, "${b.turn.roundToInt()}°") { set(b.copy(turn = if (abs(it) < 4f) 0f else it)) }
-        Slide("Oscurecer", b.dim, 0f..1f, percent(b.dim)) { set(b.copy(dim = it)) }
-        Slide("Negro arriba", b.top, 0f..1f, percent(b.top)) { set(b.copy(top = it)) }
-        Slide("Negro abajo", b.bottom, 0f..1f, percent(b.bottom)) { set(b.copy(bottom = it)) }
-        Colors("Color detrás de la foto", b.behind) { set(b.copy(behind = it)) }
+        Text(tr("Arrastra la foto para colocarla y pellizca para ampliarla.", "Drag the photo to position it and pinch to zoom."), color = Palette.Sub, fontSize = 14.sp)
+        Slide(tr("Tamaño", "Size"), b.zoom, .3f..5f, "%.1f×".format(b.zoom)) { set(b.copy(zoom = it)) }
+        Slide(tr("Giro", "Rotation"), b.turn, -180f..180f, "${b.turn.roundToInt()}°") { set(b.copy(turn = if (abs(it) < 4f) 0f else it)) }
+        Slide(tr("Oscurecer", "Darken"), b.dim, 0f..1f, percent(b.dim)) { set(b.copy(dim = it)) }
+        Slide(tr("Negro arriba", "Black top"), b.top, 0f..1f, percent(b.top)) { set(b.copy(top = it)) }
+        Slide(tr("Negro abajo", "Black bottom"), b.bottom, 0f..1f, percent(b.bottom)) { set(b.copy(bottom = it)) }
+        Colors(tr("Color detrás de la foto", "Color behind the photo"), b.behind) { set(b.copy(behind = it)) }
     } else if (b.fill == Fill.Pattern) {
         PatternTiles(b) { set(b.copy(pattern = it)) }
         if (b.pattern.front) DepthControls(b, hidden, set)
-        Slide("Tamaño del dibujo", b.scale, .5f..2f, "%.1f×".format(b.scale)) { set(b.copy(scale = it)) }
-        Slide("Oscurecer", b.dim, 0f..1f, percent(b.dim)) { set(b.copy(dim = it)) }
-        Colors("Color del fondo", b.color) { set(b.copy(color = it)) }
-        Colors("Color del dibujo", b.color2) { set(b.copy(color2 = it)) }
-        Colors("Segundo color", b.color3) { set(b.copy(color3 = it)) }
+        Slide(tr("Tamaño del dibujo", "Drawing size"), b.scale, .5f..2f, "%.1f×".format(b.scale)) { set(b.copy(scale = it)) }
+        Slide(tr("Oscurecer", "Darken"), b.dim, 0f..1f, percent(b.dim)) { set(b.copy(dim = it)) }
+        Colors(tr("Color del fondo", "Background color"), b.color) { set(b.copy(color = it)) }
+        Colors(tr("Color del dibujo", "Drawing color"), b.color2) { set(b.copy(color2 = it)) }
+        Colors(tr("Segundo color", "Second color"), b.color3) { set(b.copy(color3 = it)) }
     } else if (b.fill == Fill.Split) {
-        Slide("Altura del corte", b.split, 0f..1f, percent(b.split)) { set(b.copy(split = it)) }
-        Toggle("Invertir los números", b.invert) { set(b.copy(invert = it)) }
-        Colors("Color de arriba", b.over) { set(b.copy(over = it)) }
-        Colors("Color de abajo", b.under) { set(b.copy(under = it)) }
+        Slide(tr("Altura del corte", "Split height"), b.split, 0f..1f, percent(b.split)) { set(b.copy(split = it)) }
+        Toggle(tr("Invertir los números", "Invert numbers"), b.invert) { set(b.copy(invert = it)) }
+        Colors(tr("Color de arriba", "Top color"), b.over) { set(b.copy(over = it)) }
+        Colors(tr("Color de abajo", "Bottom color"), b.under) { set(b.copy(under = it)) }
     } else if (b.fill == Fill.Vault) {
-        Text("Las pestañas y el muñeco no se mueven de su sitio. Los datos sí: arrástralos con el dedo.", color = Palette.Sub, fontSize = 14.sp)
-        Colors("Color de la pantalla", b.tint) { set(b.copy(tint = it)) }
+        Text(tr("Las pestañas y el muñeco no se mueven de su sitio. Los datos sí: arrástralos con el dedo.", "The tabs and character stay in place. Data elements can be dragged."), color = Palette.Sub, fontSize = 14.sp)
+        Colors(tr("Color de la pantalla", "Screen color"), b.tint) { set(b.copy(tint = it)) }
     } else {
-        Colors(if (b.fill == Fill.Gradient) "Color de arriba" else "Color", b.color) { set(b.copy(color = it)) }
-        if (b.fill == Fill.Gradient) Colors("Color de abajo", b.color2) { set(b.copy(color2 = it)) }
+        Colors(if (b.fill == Fill.Gradient) tr("Color de arriba", "Top color") else "Color", b.color) { set(b.copy(color = it)) }
+        if (b.fill == Fill.Gradient) Colors(tr("Color de abajo", "Bottom color"), b.color2) { set(b.copy(color2 = it)) }
     }
-    Toggle("Marcas alrededor", b.marks) { set(b.copy(marks = it)) }
-    if (b.marks) { Chips(Dial.entries, b.dial, { it.label }) { set(b.copy(dial = it)) }; Colors("Color de las marcas", b.dialColor) { set(b.copy(dialColor = it)) } }
+    Toggle(tr("Marcas alrededor", "Dial marks"), b.marks) { set(b.copy(marks = it)) }
+    if (b.marks) { Chips(Dial.entries, b.dial, { it.label }) { set(b.copy(dial = it)) }; Colors(tr("Color de las marcas", "Marks color"), b.dialColor) { set(b.copy(dialColor = it)) } }
 }
 
 /** The drawings, each one with the colors chosen. */
@@ -443,16 +443,16 @@ private fun PatternTiles(b: Background, set: (Pattern) -> Unit) {
 private fun ClockControls(f: Face, set: (Face) -> Unit) {
     val h = f.hands
     val how = if (!h.show) 0 else if (f.time.show) 2 else 1
-    Chips(listOf(0, 1, 2), how, { listOf("Números", "Manecillas", "Los dos")[it] }) { set(f.copy(time = f.time.copy(show = it != 1), hands = h.copy(show = it != 0))) }
+    Chips(listOf(0, 1, 2), how, { listOf(tr("Números", "Digits"), tr("Manecillas", "Hands"), tr("Los dos", "Both"))[it] }) { set(f.copy(time = f.time.copy(show = it != 1), hands = h.copy(show = it != 0))) }
     if (h.show) {
         HandTiles(h) { set(f.copy(hands = h.copy(style = it))) }
-        Slide("Largo de las manecillas", h.length, .5f..1.12f, percent(h.length)) { set(f.copy(hands = h.copy(length = it))) }
-        Slide("Grosor de las manecillas", h.width, .4f..2f, percent(h.width)) { set(f.copy(hands = h.copy(width = it))) }
-        Colors("Color de las manecillas", h.color) { set(f.copy(hands = h.copy(color = it))) }
-        Colors("Color del detalle", h.color2) { set(f.copy(hands = h.copy(color2 = it))) }
-        Toggle("Segundero", h.seconds) { set(f.copy(hands = h.copy(seconds = it))) }
-        if (h.seconds) Colors("Color del segundero", h.secondColor) { set(f.copy(hands = h.copy(secondColor = it))) }
-        if (!f.background.marks) Pill("Poner marcas de reloj", null, Modifier.fillMaxWidth()) { set(f.copy(background = f.background.copy(marks = true, dial = Dial.Circle))) }
+        Slide(tr("Largo de las manecillas", "Hand length"), h.length, .5f..1.12f, percent(h.length)) { set(f.copy(hands = h.copy(length = it))) }
+        Slide(tr("Grosor de las manecillas", "Hand width"), h.width, .4f..2f, percent(h.width)) { set(f.copy(hands = h.copy(width = it))) }
+        Colors(tr("Color de las manecillas", "Hand color"), h.color) { set(f.copy(hands = h.copy(color = it))) }
+        Colors(tr("Color del detalle", "Detail color"), h.color2) { set(f.copy(hands = h.copy(color2 = it))) }
+        Toggle(tr("Segundero", "Second hand"), h.seconds) { set(f.copy(hands = h.copy(seconds = it))) }
+        if (h.seconds) Colors(tr("Color del segundero", "Second hand color"), h.secondColor) { set(f.copy(hands = h.copy(secondColor = it))) }
+        if (!f.background.marks) Pill(tr("Poner marcas de reloj", "Add dial marks"), null, Modifier.fillMaxWidth()) { set(f.copy(background = f.background.copy(marks = true, dial = Dial.Circle))) }
     }
     if (f.time.show) TimeControls(f.time, f.background.inverts) { set(f.copy(time = it)) }
 }
@@ -480,21 +480,21 @@ private fun HandTiles(h: Hands, set: (HandStyle) -> Unit) {
 private fun TimeControls(t: Time, inverts: Boolean, set: (Time) -> Unit) {
     FontTiles(timeFonts.filter(::here), t.font, Studio.painter::sample) { if (it != t.font) set(t.with(it)) }
     Chips(Ink.entries, t.ink, { it.label }) { set(t.copy(ink = it)) }
-    Toggle("En dos filas", t.stacked) { on -> set(t.copy(stacked = on).fitted(if (on) 0 else 22)) }
-    if (!t.stacked) Toggle("Dos puntos", t.dots) { set(t.copy(dots = it)) }
-    Slide("Tamaño", t.size, 26f..200f, "${t.size.roundToInt()}") { set(t.sized(it)) }
-    Slide("Ancho", t.wide, 14f..180f, "${t.wide.roundToInt()}") { set(t.wider(it.roundToInt())) }
-    Slide("Largo", t.height.toFloat(), 30f..t.longest.toFloat(), "${t.height}") { set(t.longer(it.roundToInt())) }
-    Slide("Tamaño de los minutos", t.small, .35f..1f, percent(t.small)) { set(t.copy(small = if (it > .97f) 1f else it)) }
-    if (t.small < 1f && !t.stacked) Chips(listOf(0, 1, 2), t.level, { listOf("Minutos arriba", "En medio", "Abajo")[it] }) { set(t.copy(level = it)) }
-    if (t.stacked) Slide("Minutos a un lado", t.shift.toFloat(), -150f..150f, "${t.shift}") { set(t.copy(shift = it.roundToInt().let { v -> if (abs(v) < 6) 0 else v })) }
-    if (t.font.line > 0f) Slide("Grosor", t.weight, .03f..0.28f, percent(t.weight)) { set(t.copy(weight = it)) }
-    Slide("Separación", t.gap.toFloat(), 0f..30f, "${t.gap}") { set(t.copy(gap = it.roundToInt())) }
-    Slide("Opacidad", t.opacity, .2f..1f, percent(t.opacity)) { set(t.copy(opacity = it)) }
+    Toggle(tr("En dos filas", "Stacked"), t.stacked) { on -> set(t.copy(stacked = on).fitted(if (on) 0 else 22)) }
+    if (!t.stacked) Toggle(tr("Dos puntos", "Colon"), t.dots) { set(t.copy(dots = it)) }
+    Slide(tr("Tamaño", "Size"), t.size, 26f..200f, "${t.size.roundToInt()}") { set(t.sized(it)) }
+    Slide(tr("Ancho", "Width"), t.wide, 14f..180f, "${t.wide.roundToInt()}") { set(t.wider(it.roundToInt())) }
+    Slide(tr("Largo", "Length"), t.height.toFloat(), 30f..t.longest.toFloat(), "${t.height}") { set(t.longer(it.roundToInt())) }
+    Slide(tr("Tamaño de los minutos", "Minutes size"), t.small, .35f..1f, percent(t.small)) { set(t.copy(small = if (it > .97f) 1f else it)) }
+    if (t.small < 1f && !t.stacked) Chips(listOf(0, 1, 2), t.level, { listOf(tr("Minutos arriba", "Minutes top"), tr("En medio", "Middle"), tr("Abajo", "Bottom"))[it] }) { set(t.copy(level = it)) }
+    if (t.stacked) Slide(tr("Minutos a un lado", "Minutes offset"), t.shift.toFloat(), -150f..150f, "${t.shift}") { set(t.copy(shift = it.roundToInt().let { v -> if (abs(v) < 6) 0 else v })) }
+    if (t.font.line > 0f) Slide(tr("Grosor", "Thickness"), t.weight, .03f..0.28f, percent(t.weight)) { set(t.copy(weight = it)) }
+    Slide(tr("Separación", "Spacing"), t.gap.toFloat(), 0f..30f, "${t.gap}") { set(t.copy(gap = it.roundToInt())) }
+    Slide(tr("Opacidad", "Opacity"), t.opacity, .2f..1f, percent(t.opacity)) { set(t.copy(opacity = it)) }
     if (inverts) return Inverted()
-    if (t.ink == Ink.Fade) { Colors("Color de arriba", t.color) { set(t.copy(color = it)) }; Colors("Color de abajo", t.color2) { set(t.copy(color2 = it)) }; return }
-    Colors("Color de las horas", t.color) { set(t.copy(color = it, color2 = if (t.color2 == t.color) it else t.color2)) }
-    Colors("Color de los minutos", t.color2) { set(t.copy(color2 = it)) }
+    if (t.ink == Ink.Fade) { Colors(tr("Color de arriba", "Top color"), t.color) { set(t.copy(color = it)) }; Colors(tr("Color de abajo", "Bottom color"), t.color2) { set(t.copy(color2 = it)) }; return }
+    Colors(tr("Color de las horas", "Hours color"), t.color) { set(t.copy(color = it, color2 = if (t.color2 == t.color) it else t.color2)) }
+    Colors(tr("Color de los minutos", "Minutes color"), t.color2) { set(t.copy(color2 = it)) }
 }
 
 /** Whether this phone has that letter: the ones that come only with some phones are offered only there. */
@@ -503,7 +503,7 @@ private fun here(f: Font) = !f.own || there.getOrPut(f) { Typeface.create(f.fami
 
 /** Said in place of the colors of what a split background paints by itself. */
 @Composable
-private fun Inverted() = Text("Con el fondo partido, el color se pone solo: siempre el contrario al de detrás. Se puede quitar en Fondo.", color = Palette.Sub, fontSize = 14.sp)
+private fun Inverted() = Text(tr("Con el fondo partido, el color se pone solo: siempre el contrario al de detrás. Se puede quitar en Fondo.", "With a split background, the color is set automatically: always the opposite of what's behind. It can be changed in Background."), color = Palette.Sub, fontSize = 14.sp)
 
 /** The kinds of digits, each one drawn as it is. */
 @Composable
@@ -525,51 +525,59 @@ private fun FontTiles(fonts: List<Font>, selected: Font, sample: (Font) -> Bitma
 @Composable
 private fun DayControls(f: Face, set: (Face) -> Unit) {
     val d = f.day
-    Toggle("Mostrar el día", d.show) { set(f.copy(day = d.copy(show = it))) }
+    Toggle(tr("Mostrar el día", "Show the day"), d.show) { set(f.copy(day = d.copy(show = it))) }
     if (!d.show) return
-    Chips(listOf(true, false), d.full, { if (it) "MIÉRCOLES" else "MIÉ" }) { set(f.copy(day = d.copy(full = it))) }
-    Slide("Tamaño", d.size.toFloat(), 12f..48f, "${d.size}") { set(f.copy(day = d.copy(size = it.roundToInt()))) }
-    Toggle("Letras separadas", d.spaced) { set(f.copy(day = d.copy(spaced = it))) }
+    Chips(listOf(true, false), d.full, { if (it) tr("MIÉRCOLES", "WEDNESDAY") else tr("MIÉ", "WED") }) { set(f.copy(day = d.copy(full = it))) }
+    Slide(tr("Tamaño", "Size"), d.size.toFloat(), 12f..48f, "${d.size}") { set(f.copy(day = d.copy(size = it.roundToInt()))) }
+    Toggle(tr("Letras separadas", "Spaced letters"), d.spaced) { set(f.copy(day = d.copy(spaced = it))) }
     if (f.background.inverts && !d.disc) Inverted() else Colors("Color", d.color) { set(f.copy(day = d.copy(color = it))) }
-    Toggle("Círculo detrás", d.disc) { set(f.copy(day = d.copy(disc = it))) }
-    if (d.disc) Colors("Color del círculo", d.discColor) { set(f.copy(day = d.copy(discColor = it))) }
-    Text("Letra", fontSize = 15.sp)
+    Toggle(tr("Círculo detrás", "Circle behind"), d.disc) { set(f.copy(day = d.copy(disc = it))) }
+    if (d.disc) Colors(tr("Color del círculo", "Circle color"), d.discColor) { set(f.copy(day = d.copy(discColor = it))) }
+    Text(tr("Letra", "Font"), fontSize = 15.sp)
     Chips(textFonts.filter(::here), f.font, { it.label }) { set(f.copy(font = it)) }
 }
 
 @Composable
 private fun StatControls(p: Part, f: Face, s: Stat, setAll: (Face) -> Unit, set: (Stat) -> Unit) {
-    Toggle("Mostrar " + p.article.replaceFirstChar { it.lowercase() }, s.show) { set(s.copy(show = it)) }
+    Toggle(tr("Mostrar " + p.article.replaceFirstChar { it.lowercase() }, "Show " + p.label.replaceFirstChar { it.lowercase() }), s.show) { set(s.copy(show = it)) }
     if (!s.show) return
-    if (p == Part.Weather && Sky.place == null) Text("Para que el reloj sepa la temperatura, elige tu ciudad en Reloj › Tiempo.", color = Color(0xFFFFD60A), fontSize = 14.sp)
+    if (p == Part.Weather && Sky.place == null) Text(tr("Para que el reloj sepa la temperatura, elige tu ciudad en Reloj › Tiempo.", "For the watch to show temperature, choose your city in Watch > Weather."), color = Color(0xFFFFD60A), fontSize = 14.sp)
     val words = p == Part.Half
     // Without the one made of lines: this small, they blur into one.
     if (words) Chips(textFonts.filter(::here), if (s.font in textFonts) s.font else Font.Medium, { it.label }) { set(s.copy(font = it)) }
     else FontTiles(Font.entries.filter { !it.big && here(it) }, s.font, Studio.painter::numberSample) { set(s.copy(font = it)) }
     // The app's own designs have only numbers, so the day takes the letter only when there is one.
     val letters = s.font in textFonts
-    if (stats.any { f.stat(it).show && f.stat(it).font != s.font } || letters && f.day.show && f.font != s.font) Pill(if (letters) "Usar esta letra en todos y en el día" else "Usar estos números en todos los datos", null, Modifier.fillMaxWidth()) {
+    if (stats.any { f.stat(it).show && f.stat(it).font != s.font } || letters && f.day.show && f.font != s.font) Pill(if (letters) tr("Usar esta letra en todos y en el día", "Use this font for all and the day") else tr("Usar estos números en todos los datos", "Use these digits for all data"), null, Modifier.fillMaxWidth()) {
         setAll(f.stats { it.copy(font = s.font) }.copy(font = if (letters) s.font else f.font))
     }
-    val looks = when (p) { Part.Battery -> Look.entries - Look.Night; Part.Weather -> listOf(Look.Icon, Look.Night, Look.None); Part.Steps -> listOf(Look.Icon, Look.Ring, Look.None); Part.Date, Part.Seconds, Part.Half -> emptyList(); else -> listOf(Look.Icon, Look.None) }
-    if (looks.isNotEmpty()) Chips(looks, s.look, { it.label }) { set(s.copy(look = it)) }
-    if (p == Part.Steps && s.look == Look.Ring) Text("El anillo se llena al acercarse a la meta de pasos.", color = Palette.Sub, fontSize = 14.sp)
-    if (looks.isNotEmpty() && (s.look == Look.Icon || s.look == Look.Cell || s.look == Look.Night)) Toggle("Icono al lado del número", s.beside) { set(s.copy(beside = it)) }
+    val looks = when (p) { Part.Battery -> listOf(Look.Icon, Look.Cell, Look.Ring, Look.Corner, Look.None); Part.Weather -> listOf(Look.Icon, Look.Night, Look.None); Part.Steps -> listOf(Look.Icon, Look.Ring, Look.Corner, Look.None); Part.Goal, Part.Kcal, Part.Burn -> listOf(Look.Icon, Look.Corner, Look.None); Part.Date, Part.Seconds, Part.Half -> emptyList(); else -> listOf(Look.Icon, Look.None) }
+    if (looks.isNotEmpty()) Chips(looks, s.look, { it.label }) {
+        // The line goes to the nearest corner, where it is made to be; it can be moved from there.
+        val (w, h) = Painter.cornerSize(s.size)
+        set(if (it == Look.Corner && s.look != Look.Corner) s.copy(look = it, x = if (s.x < FACE_W / 2) 34 + w / 2 else FACE_W - 34 - w / 2, y = if (s.y < FACE_H / 2) 39 + h / 2 else FACE_H - 39 - h / 2) else s.copy(look = it))
+    }
+    if (s.look == Look.Corner && p in leveled) {
+        Text(when (p) { Part.Battery -> tr("La línea sigue la batería.", "The line follows the battery."); Part.Steps, Part.Goal -> tr("La línea se llena al acercarte a la meta de pasos.", "The line fills up as you approach the step goal."); else -> tr("La línea se llena al acercarte a la meta de calorías.", "The line fills up as you approach the calorie goal.") } + tr(" Rodea la esquina que le queda más cerca.", " It bends around the corner it is closest to."), color = Palette.Sub, fontSize = 14.sp)
+        Toggle(tr("Icono en vez del número", "Icon instead of the number"), s.bare) { set(s.copy(bare = it)) }
+    }
+    if (p == Part.Steps && s.look == Look.Ring) Text(tr("El anillo se llena al acercarse a la meta de pasos.", "The ring fills up as you approach the step goal."), color = Palette.Sub, fontSize = 14.sp)
+    if (looks.isNotEmpty() && (s.look == Look.Icon || s.look == Look.Cell || s.look == Look.Night)) Toggle(tr("Icono al lado del número", "Icon beside the number"), s.beside) { set(s.copy(beside = it)) }
     when (p) {
-        Part.Battery, Part.Oxygen, Part.Goal, Part.Burn -> if (s.tail.isEmpty()) Toggle("Signo %", s.percent) { set(s.copy(percent = it)) }
-        Part.Distance -> if (s.tail.isEmpty()) Toggle("Poner «km»", s.percent) { set(s.copy(percent = it)) }
-        Part.Date -> { Toggle("Con el mes", s.percent) { set(s.copy(percent = it)) }; if (s.percent) Chips(listOf(false, true), s.beside, { if (it) "DIC 23" else "23 DIC" }) { set(s.copy(beside = it)) } }
+        Part.Battery, Part.Oxygen, Part.Goal, Part.Burn -> if (s.tail.isEmpty()) Toggle(tr("Signo %", "% sign"), s.percent) { set(s.copy(percent = it)) }
+        Part.Distance -> if (s.tail.isEmpty()) Toggle(tr("Poner «km»", "Show \"km\""), s.percent) { set(s.copy(percent = it)) }
+        Part.Date -> { Toggle(tr("Con el mes", "With month"), s.percent) { set(s.copy(percent = it)) }; if (s.percent) Chips(listOf(false, true), s.beside, { if (it) tr("DIC 23", "DEC 23") else tr("23 DIC", "23 DEC") }) { set(s.copy(beside = it)) } }
         else -> {}
     }
     if (looks.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Field(s.lead, "Texto antes", Modifier.weight(1f)) { set(s.copy(lead = it.take(14))) }
-        Field(s.tail, "Texto después", Modifier.weight(1f)) { set(s.copy(tail = it.take(14))) }
+        Field(s.lead, tr("Texto antes", "Text before"), Modifier.weight(1f)) { set(s.copy(lead = it.take(14))) }
+        Field(s.tail, tr("Texto después", "Text after"), Modifier.weight(1f)) { set(s.copy(tail = it.take(14))) }
     }
-    if (looks.isNotEmpty() && (s.look == Look.Icon || s.look == Look.Night)) Slide("Tamaño del icono", s.iconSize, .5f..2f, percent(s.iconSize)) { set(s.copy(iconSize = it)) }
-    Slide("Tamaño", s.size.toFloat(), 12f..48f, "${s.size}") { set(s.copy(size = it.roundToInt())) }
+    if (looks.isNotEmpty() && (s.look == Look.Icon || s.look == Look.Night)) Slide(tr("Tamaño del icono", "Icon size"), s.iconSize, .5f..2f, percent(s.iconSize)) { set(s.copy(iconSize = it)) }
+    Slide(tr("Tamaño", "Size"), s.size.toFloat(), 12f..48f, "${s.size}") { set(s.copy(size = it.roundToInt())) }
     val alone = f.background.inverts && !s.disc
-    if (alone) Inverted() else Colors(if (words) "Color" else "Color del número", s.color) { set(s.copy(color = it)) }
-    if (!alone && looks.isNotEmpty() && s.look != Look.None) Colors(if (s.look == Look.Ring) "Color del anillo" else "Color del icono", s.iconColor) { set(s.copy(iconColor = it)) }
-    Toggle("Círculo detrás", s.disc) { set(s.copy(disc = it)) }
-    if (s.disc) Colors("Color del círculo", s.discColor) { set(s.copy(discColor = it)) }
+    if (alone) Inverted() else Colors(if (words) "Color" else tr("Color del número", "Number color"), s.color) { set(s.copy(color = it)) }
+    if (!alone && looks.isNotEmpty() && s.look != Look.None) Colors(if (s.look == Look.Ring) tr("Color del anillo", "Ring color") else if (s.look == Look.Corner) tr("Color de la línea", "Line color") else tr("Color del icono", "Icon color"), s.iconColor) { set(s.copy(iconColor = it)) }
+    Toggle(tr("Círculo detrás", "Circle behind"), s.disc) { set(s.copy(disc = it)) }
+    if (s.disc) Colors(tr("Color del círculo", "Circle color"), s.discColor) { set(s.copy(discColor = it)) }
 }
