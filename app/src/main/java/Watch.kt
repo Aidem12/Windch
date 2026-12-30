@@ -49,7 +49,6 @@ object Watch {
     const val ID = "801043357"
     /** How many downloaded faces the watch keeps (seen on the real one: with these it turns down any other). */
     const val ROOM = 5
-    private const val SERIES = "qxzhzn.2.0."
     private const val CHANNEL = 2
     private const val SILENCE_MS = 15_000L
 
@@ -62,9 +61,9 @@ object Watch {
 
     private fun adapter(context: Context) = context.getSystemService(BluetoothManager::class.java)?.adapter
 
-    /** Only this model: the files are made for its screen. */
+    /** Models with the same screen size (390×450) and protocol. */
     fun find(context: Context): BluetoothDevice? = if (!permitted(context)) null else
-        adapter(context)?.bondedDevices.orEmpty().firstOrNull { val n = it.name.orEmpty(); n.contains("HONOR", true) && n.contains("2i", true) }
+        adapter(context)?.bondedDevices.orEmpty().firstOrNull { val n = it.name.orEmpty(); n.contains("HONOR", true) && (n.contains("2i", true) || n.contains("X5i", true)) }
 
     fun healthInstalled(context: Context) = context.packageManager.getLaunchIntentForPackage(HEALTH) != null
 
@@ -101,7 +100,7 @@ object Watch {
     private suspend fun deliver(app: Context, face: Face): Sending {
         val device = ready(app)
         sending = Sending.Making
-        val file = try { Studio.file(face) } catch (e: IllegalStateException) { throw Stop(e.message ?: "No se pudo preparar la carátula.", Need.Edit) }
+        val file = try { Studio.file(face, Format.of(device.name.orEmpty())) } catch (e: IllegalStateException) { throw Stop(e.message ?: "No se pudo preparar la carátula.", Need.Edit) }
         Log.i(TAG, "«${face.name}»: ${file.size} bytes")
         return Live.alone { put(app, device, file) }.also {
             app.getSharedPreferences("reloj", Context.MODE_PRIVATE).edit().putString("cara", face.id).putString("nombre", face.name).apply()
@@ -121,7 +120,7 @@ object Watch {
             sending = Sending.Connecting(attempt > 0)
             if (attempt > 0) delay(2500)
             try {
-                return withContext(Dispatchers.IO) { session(app, device) { link -> transfer(app, link, file) } }
+                return withContext(Dispatchers.IO) { session(app, device) { link -> transfer(app, link, file, Format.of(device.name.orEmpty()).series) } }
             } catch (_: WatchBusy) {
                 Log.i(TAG, "la carátula estaba en uso; otro intento")
             }
@@ -129,21 +128,22 @@ object Watch {
         throw Stop("El reloj sigue usando la carátula anterior. Pon otra en el reloj y vuelve a enviar.", Need.Retry)
     }
 
-    private fun transfer(app: Context, link: WatchLink, file: ByteArray): Sending {
+    private fun transfer(app: Context, link: WatchLink, file: ByteArray, series: String): Sending {
         val prefs = app.getSharedPreferences("reloj", Context.MODE_PRIVATE)
         val before = link.installed()
         val there = before.firstOrNull { it.id == ID }?.version?.substringAfterLast('.')?.toIntOrNull() ?: 0
         val number = maxOf(there, prefs.getInt("version", 0)) + 1
-        val version = SERIES + number
+        val version = series + number
         prefs.edit().putInt("version", number).apply()
         sending = Sending.Copying(0f)
-        try { link.install(file, ID, version) { sending = Sending.Copying(it) } } catch (e: WatchBusy) {
+        val answer = try { link.install(file, ID, version) { sending = Sending.Copying(it) } } catch (e: WatchBusy) {
             // It says the same when a face is in use and when there is no room for a new one.
             if (before.none { it.id == ID } && before.count { !it.factory } >= ROOM) throw Stop("El reloj está lleno: ya tiene $ROOM carátulas descargadas. Borra una para hacer sitio.", Need.Room)
             throw e
         }
         sending = Sending.Checking
         val now = link.installed()
+        Log.i(TAG, "sent $ID $version, answer: $answer")
         Log.i(TAG, "en el reloj: " + now.joinToString { "${it.id} ${it.version} ${it.state}" })
         val mine = now.firstOrNull { it.id == ID && it.version == version } ?: throw IOException("el reloj no guardó la carátula")
         return Sending.Done(mine.active)

@@ -160,9 +160,10 @@ object Studio {
 
     private val maker by lazy { FaceFile(context.assets.open("plantilla.bin").use { it.readBytes() }) { Log.i(Watch.TAG, it) } }
 
-    suspend fun file(f: Face): ByteArray = withContext(drawing) {
+    suspend fun file(f: Face, format: Format = Format.Choice2i): ByteArray = withContext(drawing) {
         val drawn = painter.draw(f)
-        maker.build(drawn.art(drawn.paint(Sample())))
+        val art = drawn.art(drawn.paint(Sample()))
+        if (format == Format.X5i) maker.buildX5i(art) else maker.build(art)
     }
 
     /** What the watch would show at this moment (the numbers are made up). */

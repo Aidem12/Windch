@@ -347,6 +347,7 @@ class Bytes {
     fun put(b: ByteArray) = apply { out.write(b, 0, b.size) }
     fun be16(v: Int) = apply { out.write(v ushr 8); out.write(v) }
     fun be32(v: Int) = apply { be16(v ushr 16); be16(v) }
+    fun le16(v: Int) = apply { out.write(v); out.write(v ushr 8) }
     fun le32(v: Int) = apply { for (i in 0..3) out.write(v ushr (8 * i)) }
     fun align() = apply { while (size % 4 != 0) out.write(0) }
     fun done(): ByteArray = out.toByteArray()

@@ -33,6 +33,34 @@ class FormatTest {
             Element.Hand(175, 30, Source.HOURS, 24, 7200, hand), Element.Hand(175, 30, Source.MINUTES, 60, 3600, hand)))
     }
 
+    /** The X5i's file, written out for tools outside the app to read. */
+    @Test fun x5i() {
+        val all = art(6); val b = FaceFile(template).buildX5i(all)
+        assertTrue(b.size <= Format.X5i.limit)
+        System.getenv("X5I_OUT")?.let { File(it).writeBytes(b) }
+        // The hands say what those of the watch's own "Flowing Time" do, but for the picture's number and the pivot's height.
+        val hex = b.joinToString("") { "%02x".format(it) }
+        assertTrue(Regex("081100300000e803......0200000000001800001400c3000000201c00000000").containsMatchIn(hex))
+        assertTrue(Regex("101100300000e803......0200000000003c00001400c3000000100e00000000").containsMatchIn(hex))
+        // Their pictures, 40 x 390, are the only ones with 8 bits of alpha.
+        assertTrue(Regex("414a504730009001........0101080a").containsMatchIn(hex))
+        // The battery's pictures are chosen as in the line of that same face.
+        assertTrue(Regex("0841002000000000......0300020000000000000a00000014000000").containsMatchIn(hex))
+        val moving = FaceArt(all.name, all.preview, all.elements + Element.Moving(20, 30, List(2) { disc(40, 40, it, 0xFFFFFF) }, 125))
+        assertThrows(IllegalStateException::class.java) { FaceFile(template).buildX5i(moving) }
+    }
+
+    /** Java's own reader gives back the colors that went in. */
+    @Test fun jpeg() {
+        val w = 64; val h = 80; val rgb = IntArray(w * h) { val x = it % w; val y = it / w; (x * 4 shl 16) or (y * 3 shl 8) or (255 - x * 2) }
+        // Android's library doesn't have it, but the Java that runs the tests does.
+        val back = Class.forName("javax.imageio.ImageIO").getMethod("read", java.io.InputStream::class.java).invoke(null, Jpeg.encode(w, h, rgb, 92).inputStream())!!
+        val kind = Class.forName("java.awt.image.BufferedImage"); val int = Int::class.javaPrimitiveType
+        assertEquals(w, kind.getMethod("getWidth").invoke(back)); assertEquals(h, kind.getMethod("getHeight").invoke(back))
+        val point = kind.getMethod("getRGB", int, int)
+        for (i in rgb.indices) { val c = point.invoke(back, i % w, i / w) as Int; for (s in listOf(16, 8, 0)) assertEquals("$i", (rgb[i] shr s and 255).toFloat(), (c shr s and 255).toFloat(), 12f) }
+    }
+
     /** The definitions are the ones read in the watch's own faces, word by word. */
     @Test fun rules() {
         val b = FaceFile(template).build(art(0))

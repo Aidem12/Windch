@@ -1,6 +1,6 @@
 # Windch
 
-Android app to create watch faces and send them to a **HONOR Choice Watch 2i** already paired with the phone, and to use the watch without HONOR Health.
+Android app to create watch faces and send them to a **HONOR Choice Watch 2i** or a **HONOR Watch X5i** already paired with the phone, and to use the watch without HONOR Health.
 
 <p align="center"><img src="docs/pip-boy.png" width="260" alt="Pip-Boy watch face with the walking character"> <img src="docs/editor.png" width="225" alt="The watch face editor"></p>
 
@@ -13,7 +13,7 @@ It used to be called «Carátulas»; internally it is still `io.github.aidem12.c
 
 **The app itself is in Spanish.** This document gives the on-screen names in Spanish where they are needed.
 
-> Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). Use it at your own risk.
+> Personal project, not affiliated with HONOR or Bethesda. Only tested with a HONOR Choice Watch 2i and a Redmi Note 11 (Android 13). On the X5i only making and sending faces has been tested, with a Samsung phone (Android 16). Use it at your own risk.
 
 ## Install
 
@@ -91,6 +91,7 @@ The `ensayo` (trial) build type (`:app:assembleCompletaEnsayo`) is as fast as `r
 |---|---|
 | `Ezip.kt` | Compresses pictures into the watch's format and reads them back to check them |
 | `FaceFile.kt` | Builds the `.bin` from any list of elements (self-imposed limit: 330 KB plus the hands); if it is too big, lowers the background quality. It only uses the start of the header and the corners from `assets/plantilla.bin` |
+| `Indexed.kt`, `Ajpg.kt` | The two kinds of picture of the X5i: 256 colors for the big ones, JPEG with opacity for the small ones |
 | `Pieces.kt` | The hands and the weather icons (all in a single color, that of the face) |
 | `Vault.kt` | The Pip-Boy background: what never changes, the character's steps (`assets/fotos/pip`), the sun and the moon |
 | `Gif.kt` | Reads a GIF; no screen uses it yet |
@@ -117,6 +118,19 @@ An animation is 12 bytes: picture set (4), how many (2), milliseconds per pictur
 Text after a number is centered vertically with the digits: both pictures must have the same height.
 
 `tools/verifica2.py file.bin preview.png` reads and draws it with separate code.
+
+### On the X5i
+
+Same screen (390 × 450), same conversation and same header, tables and rules, but other pictures. Read in two of its faces from HONOR Health and confirmed on the watch on 2026-12-30 with digits, hands and the Pip-Boy. `Watch.kt` chooses the kind of file by the Bluetooth name (`Format.of`).
+
+- The version sent starts with `qxzhzn.4.0.` (`qxzhzn.2.0.` on the 2i).
+- Big pictures: the 12-byte LVGL 9 header (type `0x0A`, each row rounded up to 64 bytes), 256 colors of 4 bytes (blue, green, red, opacity) and one byte per point, uncompressed.
+- Small pictures: `AJPG`, width and height (multiples of 16), size of the opacity, `1`, the padding to the right and below; then the opacity in pairs (value, times), 4 bits per point with the low half first, and a JPEG without subsampling. Those of the hands have `0x0101` instead of `1` and 8 bits of opacity.
+- The head of a picture is `0x28`, and that of a set `0x00020028 | how many << 8`.
+- Each element also says its size (height << 16 | width), and the pictures chosen by steps have 0 in the second word of the rule.
+- The background goes in six pieces that a group (type 9) puts together. The preview is 242 × 280.
+- The largest face seen took 504 900 bytes: that is the limit the app sets itself.
+- Table 4 animations are not sent to it. The Pip-Boy doesn't use them.
 
 ## Documentation and tools
 

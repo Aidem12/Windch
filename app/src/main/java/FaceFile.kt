@@ -65,6 +65,12 @@ const val HAND_H = 390
 const val HAND_X = 20
 const val HAND_Y = 195
 
+/** The kinds of file: what the name of a face's version starts with, and the most a file has been seen to take without hands. */
+enum class Format(val series: String, val limit: Int) {
+    Choice2i("qxzhzn.2.0.", 330_000), X5i("qxzhzn.4.0.", 504_900);
+    companion object { fun of(watch: String) = if (watch.contains("X5i", true)) X5i else Choice2i }
+}
+
 /** Everything a watch face file needs, already drawn. The preview is what the watch shows in its own list of faces. */
 class FaceArt(val name: String, val preview: Pixels, val elements: List<Element<Pixels>>)
 
@@ -145,6 +151,106 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         putLe32(h, 0x20, headSize); putLe32(h, 0xac, headSize)
         return h + body.toByteArray()
     }
+
+    /**
+     * The same for the X5i, as its own faces are: big pictures with 256 colors, small ones as JPEG, a smaller preview
+     * and the background in six pieces that a group puts together.
+     */
+    fun buildX5i(art: FaceArt): ByteArray {
+        if (art.elements.any { it is Element.Moving }) error("Las animaciones todavía no funcionan en el X5i. Prueba con otra carátula.")
+        var size = 0
+        for (quality in listOf(92, 80, 65, 45)) {
+            val file = assembleX5i(art, quality)
+            report("X5i $quality: ${file.size} bytes")
+            if (file.size <= Format.X5i.limit) return file
+            size = file.size
+        }
+        error("La carátula ocupa ${size / 1024} KB y el límite son ${Format.X5i.limit / 1024} KB. Prueba con una más sencilla.")
+    }
+
+    private fun assembleX5i(art: FaceArt, quality: Int): ByteArray {
+        val single = ArrayList<ByteArray>(); val sets = ArrayList<ByteArray>(); val rules = ArrayList<ByteArray>(); val groups = ArrayList<ByteArray>()
+        val packed = IdentityHashMap<Pixels, ByteArray>(); val made = HashMap<List<Int>, ByteArray>()
+        fun one(w: Int, h: Int, data: ByteArray) = Bytes().le32(0x28).le32(h shl 16 or w).le32(data.size).put(data).done()
+        fun small(p: Pixels) = packed.getOrPut(p) { Ajpg.encode(p, quality) }
+        fun fine(p: Pixels) = packed.getOrPut(p) { Ajpg.encode(p, quality, true) }
+        fun single(data: ByteArray) = SINGLE + single.also { it += data }.lastIndex
+        fun set(list: List<Pixels>): Int {
+            check(list.size in 2..255 && list.all { it.w == list[0].w && it.h == list[0].h }) { "imágenes de distinto tamaño" }
+            val images = list.map(::small)
+            // The four digits of the time often share their pictures: they go in the file only once.
+            val data = made.getOrPut(images.map { System.identityHashCode(it) }) {
+                Bytes().le32(0x020028 or (images.size shl 8)).le32(list[0].h shl 16 or list[0].w).le32(images.sumOf { it.size } + 4 * images.size)
+                    .apply { images.forEach { le32(it.size) }; images.forEach { put(it) } }.done()
+            }
+            return SET + sets.also { it += data }.lastIndex
+        }
+        fun rule(vararg words: Int) = RULE + rules.also { it += Bytes().apply { words.forEach(::le32) }.done() }.lastIndex
+        fun size(p: Pixels) = p.h shl 16 or p.w
+
+        // What each element is, and its size: the numbers go without it.
+        val ids = art.elements.map { e -> when (e) {
+            is Element.Still -> if (e.whole) {
+                val group = Bytes().put(ByteArray(0x28).also { "fondo1".toByteArray().copyInto(it) }).le32(TILES.size).put(ByteArray(16))
+                for (t in TILES) {
+                    val piece = Pixels(t[2], t[3], IntArray(t[2] * t[3]) { e.picture.argb[(t[1] + it / t[2]) * FACE_W + t[0] + it % t[2]] or 0xFF000000.toInt() })
+                    group.le32(t[1] shl 16 or t[0]).le32(size(piece)).le32(0).le32(0).le32(single(one(piece.w, piece.h, Indexed.encode(piece)))).le32(0).le32(0)
+                }
+                GROUP + groups.also { it += group.done() }.lastIndex to size(e.picture)
+            } else single(one(e.picture.w, e.picture.h, small(e.picture))) to size(e.picture)
+            is Element.Number -> {
+                val images = set(e.digits); val after = e.after?.let { single(one(it.w, it.h, small(it))) } ?: 0
+                val kind = e.align.code or (if (e.point != 0) 8 else 0) or (if (e.zeros) 4 else 0)
+                rule(kind shl 24 or (e.places shl 16) or e.source, ANY, images, e.point and 255, after) to 0
+            }
+            is Element.Choice -> {
+                val images = set(e.pictures)
+                if (e.steps == null) rule(0x20000000 or e.source, if (e.source == Source.HALF) 2 else 0, images, 0) to size(e.pictures[0])
+                else { check(e.steps.size == e.pictures.size); rule(0x20000000 or e.source, 0, images, 0x200, *e.steps.toIntArray()) to size(e.pictures[0]) }
+            }
+            // The same words as on the 2i, but the picture is a small one, with finer edges.
+            is Element.Hand -> rule(0x30000000 or e.source, ANY, single(one(e.picture.w, e.picture.h, fine(e.picture))), 0, e.count shl 8, HAND_Y shl 16 or HAND_X, e.turn shl 16, 0) to size(e.picture)
+            is Element.Moving -> error("no en el X5i")
+        } }
+
+        val count = ids.size
+        val headSize = TABLES + 16 * (count + single.size + sets.size + rules.size + groups.size + count)
+        val body = ByteArrayOutputStream()
+        val preview = shrunk(art.preview)
+        body.write(one(preview.w, preview.h, Indexed.encode(preview)))
+        val head = Bytes().put(start.copyOf(KINDS))
+        var at = TABLES
+        for (kind in 0..9) {
+            val n = when (kind) { 0 -> count; 2 -> single.size; 3 -> sets.size; 7 -> rules.size; 9 -> groups.size; else -> 0 }
+            head.le32(n).le32(at); at += 16 * n
+        }
+        for (i in 0 until count) head.le32(i).le32(0).le32(at + 16 * i).le32(16)
+        val written = IdentityHashMap<ByteArray, Int>()
+        fun table(first: Int, list: List<ByteArray>) = list.forEachIndexed { i, d ->
+            val from = written.getOrPut(d) { (headSize + body.size()).also { body.write(d) } }
+            head.le32(first + i).le32(0).le32(from).le32(d.size)
+        }
+        table(SINGLE, single); table(SET, sets); table(RULE, rules); table(GROUP, groups)
+        art.elements.forEachIndexed { i, e ->
+            check(e.x in 0 until FACE_W && e.y in 0 until FACE_H) { "elemento fuera de la pantalla" }
+            head.le32(ids[i].first).le32(e.y shl 16 or e.x).le32(0).le32(ids[i].second)
+        }
+        val h = head.done()
+        check(h.size == headSize)
+        h.fill(0, 0x68, 0x88); clipUtf8(art.name, 31).copyInto(h, 0x68)
+        putLe32(h, 0x20, headSize); putLe32(h, 0xac, headSize)
+        return h + body.toByteArray()
+    }
+
+    /** The preview as small as the X5i has it: each point is the mean of the ones it covers, and its corners let the list show through. */
+    private fun shrunk(p: Pixels): Pixels = Pixels(PREVIEW_W, PREVIEW_H, IntArray(PREVIEW_W * PREVIEW_H) { i ->
+        val x = i % PREVIEW_W; val y = i / PREVIEW_W
+        var n = 0; var a = 0; var r = 0; var g = 0; var b = 0
+        for (v in y * p.h / PREVIEW_H until maxOf(y * p.h / PREVIEW_H + 1, (y + 1) * p.h / PREVIEW_H)) for (u in x * p.w / PREVIEW_W until maxOf(x * p.w / PREVIEW_W + 1, (x + 1) * p.w / PREVIEW_W)) {
+            val c = p.argb[v * p.w + u]; n++; a += corners[v * p.w + u].toInt() and 255; r += c shr 16 and 255; g += c shr 8 and 255; b += c and 255
+        }
+        (a / n shl 24) or (r / n shl 16) or (g / n shl 8) or (b / n)
+    })
 
     /** One picture, or a set of them with the size of each. */
     private fun section(n: Int, w: Int, h: Int, list: List<ByteArray>): ByteArray {
@@ -241,6 +347,11 @@ class FaceFile(template: ByteArray, private val report: (String) -> Unit = {}) {
         private const val SET = 0x03000000
         private const val MOVE = 0x04000000
         private const val RULE = 0x07000000
+        private const val GROUP = 0x09000000
+        const val PREVIEW_W = 242
+        const val PREVIEW_H = 280
+        /** Where the pieces of the background go and their size, in the X5i's own order; they overlap by two points. */
+        private val TILES = listOf(intArrayOf(252, 223, 138, 227), intArrayOf(126, 223, 128, 227), intArrayOf(0, 223, 128, 227), intArrayOf(252, 0, 138, 225), intArrayOf(126, 0, 128, 225), intArrayOf(0, 0, 128, 225))
         private const val ANY = 0x03e80000
         private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
         private fun putLe16(b: ByteArray, p: Int, v: Int) { b[p] = v.toByte(); b[p + 1] = (v shr 8).toByte() }

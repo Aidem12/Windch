@@ -398,13 +398,14 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
         if (answer != null && !answer.contentEquals(OK)) throw Refused("El reloj no aceptó el aviso (${answer.joinToString("") { "%02x".format(it) }})")
     }
 
-    /** Hands the file over and asks the watch to show it. `progress` goes from 0 to 1. */
-    fun install(file: ByteArray, id: String, version: String, progress: (Float) -> Unit) {
+    /** Hands the file over and asks the watch to show it. `progress` goes from 0 to 1. Gives back what the watch said at the end, as it came. */
+    fun install(file: ByteArray, id: String, version: String, progress: (Float) -> Unit): String {
         val hash = MessageDigest.getInstance("SHA-256").digest(file)
         val one = byteArrayOf(1)
         send(Frame.of(0x28, 2, 1 to "${id}_$version".toByteArray(), 2 to u32(file.size), 3 to one, 5 to id.toByteArray(), 6 to version.toByteArray(), 0x0a to ByteArray(0)))
         var block = 965
         var accepted = false
+        val end: Frame
         while (true) {
             val f = wait(0x28, 2, 3, 4, 5, 7)
             when (f.command) {
@@ -437,12 +438,13 @@ class WatchLink(private val next: () -> Frame, private val output: OutputStream,
                     }
                     output.flush()
                 }
-                7 -> { send(Frame.of(0x28, 7, 0x7f to OK, 1 to one)); break }
+                7 -> { send(Frame.of(0x28, 7, 0x7f to OK, 1 to one)); end = f; break }
             }
         }
         send(Frame.of(0x27, 3, 1 to id.toByteArray(), 2 to version.toByteArray(), 3 to one, 4 to ByteArray(0)))
         // The answer here is not always "0" when it worked: the list of installed faces is what tells.
-        wait(0x27, 3)
+        val shown = wait(0x27, 3)
+        return listOf(end, shown).joinToString(" / ") { f -> f.body.joinToString("") { "%02x".format(it) } }
     }
 
     companion object {
